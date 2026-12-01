@@ -1,0 +1,106 @@
+{
+  "task": "Task 1B - Jena Climate LSTM Forecasting Baseline",
+  "seed": 42,
+  "environment": {
+    "python_version": "3.12.0",
+    "keras_version": "3.15.1",
+    "keras_backend": "torch",
+    "keras_backend_env": "torch",
+    "torch_version": "2.14.1+cu126",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "config": {
+    "selected_features": [
+      "p (mbar)",
+      "T (degC)",
+      "VPmax (mbar)",
+      "VPdef (mbar)",
+      "sh (g/kg)",
+      "rho (g/m**3)",
+      "wv (m/s)"
+    ],
+    "split_fraction": 0.715,
+    "step": 6,
+    "past": 720,
+    "future": 72,
+    "sequence_length": 120,
+    "lstm_units": 32,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "max_epochs": 10,
+    "early_stopping_patience": 5
+  },
+  "data_stats": {
+    "total_rows": 420551,
+    "train_split_rows": 300693,
+    "val_rows": 119858,
+    "sequence_length": 120,
+    "train_batches": 1172,
+    "val_batches": 463,
+    "val_samples_evaluated": 118352,
+    "temp_mean_degC": 9.250203962180697,
+    "temp_std_degC": 8.635015642805945
+  },
+  "model_stats": {
+    "total_params": 5153,
+    "trainable_params": 5153,
+    "inference_ms_per_sample": 0.03433949218560883
+  },
+  "training": {
+    "epochs_run": 10,
+    "best_epoch": 10,
+    "train_time_sec": 426.3575276999909,
+    "best_val_loss": 0.12098806351423264,
+    "train_loss_at_best": 0.10039682686328888
+  },
+  "validation_metrics": {
+    "lstm": {
+      "mse_norm": 0.12098541110754013,
+      "rmse_norm": 0.3478295719278913,
+      "mae_norm": 0.27280089259147644,
+      "rmse_degC": 3.003513794627837,
+      "mae_degC": 2.3556399748988235
+    },
+    "persistence_baseline": {
+      "mse_norm": 0.430240660905838,
+      "rmse_norm": 0.6559273289822874,
+      "mae_norm": 0.5088653564453125,
+      "rmse_degC": 5.663942746305973,
+      "mae_degC": 4.394060312987296
+    },
+    "diurnal_24h_baseline": {
+      "mse_norm": 0.15340836346149445,
+      "rmse_norm": 0.3916737972618215,
+      "mae_norm": 0.30004918575286865,
+      "rmse_degC": 3.3821093662330326,
+      "mae_degC": 2.5909294125872075
+    }
+  },
+  "history": {
+    "loss": [
+      0.212520569562912,
+      0.12756504118442535,
+      0.11524921655654907,
+      0.11119860410690308,
+      0.10796511918306351,
+      0.10581046342849731,
+      0.10683487355709076,
+      0.10368664562702179,
+      0.10217177122831345,
+      0.10039682686328888
+    ],
+    "val_loss": [
+      0.16055767238140106,
+      0.14298968017101288,
+      0.14825674891471863,
+      0.14595860242843628,
+      0.14385347068309784,
+      0.13746055960655212,
+      0.13117647171020508,
+      0.13041913509368896,
+      0.12744387984275818,
+      0.12098806351423264
+    ]
+  }
+}

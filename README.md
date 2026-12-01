@@ -49,24 +49,34 @@ This populates `reference/keras_official/` and downloads FordA (`data/ford_a/`) 
 ## Project Checklist
 
 - [x] Repository scaffold, reproducible resource fetcher, and CUDA environment verified
-- [ ] **Task 1:** Reproduce both official Keras baselines (FordA Transformer & Jena Climate LSTM)
+- [x] **Task 1:** Reproduce both official Keras baselines (FordA Transformer & Jena Climate LSTM)
 - [ ] **Task 2:** Implement and benchmark at least three controlled modifications
 - [ ] **Task 3:** Populate benchmark summary tables and figures
 - [ ] **Task 4:** Complete reflection answers in the benchmark summary
 
-## Benchmark Summary (Pending Execution)
+## Benchmark Summary (Task 1 Baselines Recorded)
 
 ### Time-Series Classification — FordA (Transformer)
 
-| Variant | Params | Val Acc | Test Acc | Test F1 | Train Time | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Official Baseline | — | — | — | — | — | 4 blocks, 4 heads, `head_size=256`, `ff_dim=4` |
+Run via `KERAS_BACKEND=torch .venv/Scripts/python.exe -m src.classification.baseline`.
+
+| Variant | Params | Val Acc | Test Acc | Macro-F1 | ROC-AUC | Train Time | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| Official Baseline (`src/classification/baseline.py`) | 29,258 | 0.5160 | 0.5159 | 0.3403 | 0.5000 | 1107.0 s (58 ep) | 4 blocks, 4 heads, `head_size=256`, `ff_dim=4`; collapses to majority class (`681/1320`) due to 1-channel `LayerNormalization` |
+
+- Figures: [`results/figures/task1_forda_baseline_curves.png`](results/figures/task1_forda_baseline_curves.png), [`results/figures/task1_forda_baseline_cm.png`](results/figures/task1_forda_baseline_cm.png)
+- Metrics JSON: [`results/metrics/task1_forda_baseline.json`](results/metrics/task1_forda_baseline.json)
 
 ### Time-Series Forecasting — Jena Climate (LSTM)
 
-| Variant | Params | Val MSE (norm) | Val RMSE (°C) | Persistence RMSE (°C) | Train Time | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Official Baseline | — | — | — | — | — | `LSTM(32) -> Dense(1)`, 120 h lookback, +12 h target |
+Run via `KERAS_BACKEND=torch .venv/Scripts/python.exe -m src.forecasting.baseline`.
+
+| Variant | Params | Val MSE (norm) | Val RMSE (°C) | Val MAE (°C) | Persistence RMSE (°C) | 24h Diurnal RMSE (°C) | Train Time | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| Official Baseline (`src/forecasting/baseline.py`) | 5,153 | 0.12099 | 3.004 | 2.356 | 5.664 | 3.382 | 426.4 s (10 ep) | `LSTM(32) -> Dense(1)`, 120 h lookback, +12 h target; still improving at Epoch 10 |
+
+- Figures: [`results/figures/task1_jena_baseline_loss.png`](results/figures/task1_jena_baseline_loss.png), [`results/figures/task1_jena_baseline_predictions.png`](results/figures/task1_jena_baseline_predictions.png)
+- Metrics JSON: [`results/metrics/task1_jena_baseline.json`](results/metrics/task1_jena_baseline.json)
 
 ## Documentation
 
