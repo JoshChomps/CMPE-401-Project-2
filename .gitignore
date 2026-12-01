@@ -1,0 +1,28 @@
+# Python virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Raw downloaded datasets (reproducible via scripts/fetch_resources.py)
+data/
+
+# Model weights & checkpoints
+*.weights.h5
+*.h5
+*.keras
+*.pt
+*.pth
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Local course handout PDF (copyrighted course material)
+CMPE*Project 2*.pdf
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,18 @@
+[project]
+name = "cmpe401-project2-timeseries"
+version = "0.1.0"
+description = "Time-series classification (Transformer) and forecasting (LSTM) benchmark and verification suite."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "keras>=3.5",
+    "tensorflow>=2.18",
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "seaborn",
+    "scikit-learn",
+    "scipy",
+    "ipykernel",
+    "nbformat",
+]
