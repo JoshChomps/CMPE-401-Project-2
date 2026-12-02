@@ -16,7 +16,9 @@ New-Item -ItemType Directory -Force results\search\logs, results\forecast_search
 
 function Invoke-Step([string]$Name, [string[]]$PyArgs, [string]$Log) {
     Write-Host "[pipeline] $Name"
-    & $py @PyArgs *>> $Log
+    # cmd-level redirection keeps the log as the UTF-8 bytes Python writes
+    # (PowerShell 5.1's *>> would re-encode it as UTF-16).
+    cmd /c "`"$py`" $($PyArgs -join ' ') >> `"$Log`" 2>&1"
     if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE); see $Log" }
 }
 

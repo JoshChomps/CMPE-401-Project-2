@@ -19,6 +19,7 @@ d162aa2731,44,search,0.9556,0.1288,107432,54,24,2.85,"embed=patch_stft, d_model=
 d6112e7026,44,search,0.9556,0.1390,107432,61,31,2.45,"embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, learning_rate=0.0003, max_epochs=300, early_stopping_patience=30"
 975f2fdfbc,43,search,0.9542,0.1628,550150,84,54,3.47,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 16d251b0fc,46,search,0.9528,0.1675,88710,108,78,2.05,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
+4dcc88fc3d,46,final_M4,0.9515,0.1769,550150,62,52,2.30,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1"
 73e33d3843,44,search,0.9515,0.1557,107432,121,91,2.28,"embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 920eca1bd6,43,search,0.9515,0.1618,550150,74,54,3.51,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=20"
 f0ac0d8e5e,46,search,0.9515,0.1258,88904,80,50,2.14,"embed=stft, d_model=128, patch_size=64, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
@@ -32,6 +33,7 @@ f0ac0d8e5e,42,search,0.9501,0.1452,88904,99,69,2.07,"embed=stft, d_model=128, pa
 56146c1f22,43,S10_dropout,0.9487,0.1691,550150,50,40,2.04,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.0"
 ed86aeaa4f,46,search,0.9487,0.1797,550150,82,52,2.30,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_scale=0.1, aug_jitter=0.05"
 16d251b0fc,43,search,0.9459,0.1577,88710,201,171,2.06,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
+c8f59fcd78,46,final_M3,0.9445,0.1685,140134,71,61,2.23,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1"
 fbf7e2161e,43,S10_dropout,0.9445,0.1818,550150,31,21,2.17,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.1"
 048b9a4157,46,search,0.9431,0.1856,550150,53,23,2.18,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.001, max_epochs=300, early_stopping_patience=30"
 5047542a5b,46,search,0.9431,0.1628,55750,144,114,2.06,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=16, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
@@ -54,6 +56,7 @@ c81be59c9d,43,S11_lr,0.9404,0.1777,550150,19,9,2.18,"embed=patch, d_model=128, p
 dafd7eb829,46,search,0.9404,0.1767,582018,48,18,2.27,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=128, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 f0662b6941,43,search,0.9404,0.1674,550150,56,26,3.33,"embed=patch, d_model=128, patch_size=32, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 16d251b0fc,42,search,0.9390,0.2076,88710,118,88,2.08,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
+25e51bc919,45,final_M2,0.9390,0.1815,543922,49,39,5.70,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post"
 4dcc88fc3d,43,S08_d_model,0.9390,0.1729,550150,38,28,2.16,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1"
 dafd7eb829,45,search,0.9390,0.1648,582018,80,50,2.18,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=128, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 f0ac0d8e5e,44,search,0.9390,0.1480,88904,60,30,2.08,"embed=stft, d_model=128, patch_size=64, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
@@ -68,6 +71,7 @@ fa1f40cc07,46,search,0.9390,0.1806,680706,56,26,2.24,"embed=patch, d_model=128, 
 fa1f40cc07,43,search,0.9376,0.1596,680706,70,40,3.24,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=512, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 fb9f1619eb,42,S15_augment,0.9376,0.2133,550150,47,37,2.29,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, aug_scale=0.1, aug_jitter=0.05"
 0786e341a1,42,search,0.9362,0.2273,550150,84,54,2.23,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.0003, max_epochs=300, early_stopping_patience=30"
+25e51bc919,46,final_M2,0.9362,0.1839,543922,29,19,5.63,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post"
 322bd20051,45,search,0.9362,0.1653,1072390,47,17,4.38,"embed=convstem, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 3e83b963e6,43,search,0.9362,0.1627,810246,75,45,4.33,"embed=convstem, d_model=128, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 3e83b963e6,46,search,0.9362,0.1830,810246,69,39,4.45,"embed=convstem, d_model=128, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
@@ -75,6 +79,7 @@ fb9f1619eb,42,S15_augment,0.9376,0.2133,550150,47,37,2.29,"embed=patch, d_model=
 640634bbdf,46,search,0.9362,0.1953,553990,90,60,3.37,"embed=patch, d_model=128, patch_size=32, patch_stride=16, pos_encoding=learned, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 64b8adf1b9,43,S12_schedule,0.9362,0.1725,550150,38,28,2.15,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, lr_schedule=plateau"
 975f2fdfbc,42,search,0.9362,0.2101,550150,89,59,2.99,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
+c8f59fcd78,45,final_M3,0.9362,0.1696,140134,79,69,2.32,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1"
 d660a1d529,43,S07_depth,0.9362,0.1582,274730,51,41,3.12,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=2"
 ebcfd504fa,42,S10_dropout,0.9362,0.2154,550150,63,53,2.13,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.4"
 ee7815e0f8,43,S04_head_size,0.9362,0.1647,141490,50,40,4.91,"embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, head_size=64"
@@ -149,6 +154,7 @@ ebcfd504fa,44,S10_dropout,0.9279,0.1940,550150,32,22,2.15,"embed=patch, d_model=
 f07b0a9a4b,42,search,0.9279,0.1905,86824,62,32,2.06,"embed=stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 fa1f40cc07,42,search,0.9279,0.2124,680706,46,16,2.20,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=512, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 048b9a4157,45,search,0.9265,0.1821,550150,39,9,2.35,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.001, max_epochs=300, early_stopping_patience=30"
+4dcc88fc3d,45,final_M4,0.9265,0.1853,550150,45,35,2.29,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1"
 5047542a5b,44,search,0.9265,0.1844,55750,114,84,2.07,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=16, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
 5b806f81b7,42,search,0.9265,0.2351,1608462,48,18,6.24,"embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=3, max_epochs=300, early_stopping_patience=30"
 640634bbdf,43,search,0.9265,0.1743,553990,94,64,3.34,"embed=patch, d_model=128, patch_size=32, patch_stride=16, pos_encoding=learned, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30"
@@ -215,10 +221,14 @@ f6ca4a1a6e,42,diag_+all4,0.9001,0.2578,89570,21,11,7.91,"embed=patch, d_model=32
 a8f2c0d70a,42,diag_+lr1e-3,0.8904,0.2987,543410,40,34,8.79,"embed=patch, d_model=32, learning_rate=0.001, max_epochs=40"
 df29187d3e,42,diag_+ff64,0.8821,0.3291,559010,40,34,9.81,"embed=patch, d_model=32, ff_dim=64, max_epochs=40"
 96d076286f,42,diag_+all4_posenc,0.8710,0.2948,91522,26,16,8.13,"embed=patch, d_model=32, pos_encoding=sinusoidal, norm_layout=pre, head_size=32, ff_dim=64, learning_rate=0.001, max_epochs=40"
+d6d7b28e54,42,control_page_version_no_encoder,0.8655,0.3108,64386,150,146,1.21,"num_transformer_blocks=0, pooling=channels_first"
+20cd7efb9a,42,control_page_version,0.8599,0.3314,93130,102,92,15.36,pooling=channels_first
 c5d81971b9,42,S01_tokenizer,0.6325,0.6448,543922,32,22,9.49,"embed=patch, d_model=32, patch_size=32, patch_stride=16"
 c5d81971b9,43,S01_tokenizer,0.6200,0.6443,543922,18,8,10.61,"embed=patch, d_model=32, patch_size=32, patch_stride=16"
 c5d81971b9,44,S01_tokenizer,0.6089,0.6549,543922,36,26,9.23,"embed=patch, d_model=32, patch_size=32, patch_stride=16"
 f700a84864,42,S02_posenc,0.6047,0.6500,544882,16,6,5.83,"embed=patch, d_model=32, patch_size=32, patch_stride=16, pos_encoding=learned"
+c5d81971b9,46,final_M1,0.5964,0.6471,543922,48,38,5.77,"embed=patch, d_model=32, patch_size=32, patch_stride=16"
+c5d81971b9,45,final_M1,0.5908,0.6788,543922,18,8,6.60,"embed=patch, d_model=32, patch_size=32, patch_stride=16"
 b25e932055,42,S02_posenc,0.5492,0.6913,544882,19,9,6.45,"embed=patch, d_model=32, patch_size=32, patch_stride=16, pos_encoding=sinusoidal"
 590fe0ff45,42,S01_tokenizer,0.5395,0.6913,543410,23,13,9.81,"embed=patch, d_model=32"
 cf5409f727,43,S01_tokenizer,0.5229,0.6924,29258,45,35,18.52,official baseline
@@ -230,3 +240,6 @@ cc5f680598,42,S01_tokenizer,0.5160,0.6919,543154,22,12,11.00,"embed=patch, d_mod
 cf5409f727,42,S01_tokenizer,0.5160,0.6927,29258,58,48,22.07,official baseline
 fd70e57cf3,42,S01_tokenizer,0.5160,0.6915,543122,37,27,23.16,"embed=conv, d_model=32"
 cf5409f727,44,S01_tokenizer,0.5118,0.6929,29258,32,22,15.45,official baseline
+cf5409f727,46,final_baseline,0.4993,0.6932,29258,11,1,15.11,official baseline
+cf5409f727,45,final_baseline,0.4840,0.6934,29258,11,1,14.78,official baseline
+bd997243fa,42,control_shuffle,0.4813,0.6869,107432,42,12,2.89,"embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True, shuffle_labels=True"

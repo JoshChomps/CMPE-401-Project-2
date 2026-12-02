@@ -40,5 +40,33 @@
       "val_acc": 0.5284327323162274,
       "test_acc": 0.5143939393939394
     }
+  },
+  "page_version": {
+    "page_version": {
+      "params": 93130,
+      "val_acc": 0.8599167822468793,
+      "test_acc": 0.8454545454545455,
+      "epochs": 102
+    },
+    "page_version_no_encoder": {
+      "params": 64386,
+      "val_acc": 0.8654646324549237,
+      "test_acc": 0.8704545454545455,
+      "epochs": 150
+    }
+  },
+  "model": {
+    "config_hash": "7498f1119a",
+    "label_shuffle": {
+      "val_acc": 0.4812760055478502,
+      "test_acc": 0.48787878787878786
+    },
+    "determinism": {
+      "val_acc_run1": 0.955617198335645,
+      "val_acc_run2": 0.957004160887656,
+      "test_acc_run1": 0.968939393939394,
+      "test_acc_run2": 0.968939393939394,
+      "test_prediction_agreement": 1.0
+    }
   }
 }

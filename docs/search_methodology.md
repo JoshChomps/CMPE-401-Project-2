@@ -78,14 +78,15 @@ magnitude spectrum discards.
 | :--- | :--- | :--- |
 | Train/test leakage | Nearest-train-neighbour distance for every test series | 0 exact, 0 near duplicates (min distance 9.77 vs median 31.6) |
 | Test-set selection bias | Search code reads only `record["val"]`; leaderboard CSV omits test metrics | By construction |
-| Validation overfitting from many comparisons | 3-seed / 3-split confirmation; MIN_GAIN rule; final multi-seed test evaluation | See final results |
-| Seed luck | Mean ± sd over seeds; McNemar test on test predictions for the final comparison | See final results |
-| Label/evaluation bug | Label-shuffle control: final config trained on permuted labels must give ~50% | Run after the search |
-| GPU non-determinism | Re-train the identical (config, seed) and compare predictions | Run after the search |
+| Validation overfitting from many comparisons | 3-/5-seed confirmation; MIN_GAIN rule; final multi-seed test evaluation | Val 0.966 vs test 0.968 for the final model; val ≈ test at every milestone |
+| Seed luck | Mean ± sd over seeds; McNemar test on test predictions for the final comparison | Final: 0.968 ± 0.003 (5 seeds); M2, M7 significant |
+| Label/evaluation bug | Label-shuffle control: final config trained on permuted labels must give ~50% | val 0.481 / test 0.488 |
+| GPU non-determinism | Re-train the identical (config, seed) and compare predictions | 100% identical test predictions (val 0.956 vs 0.957) |
 | Data pipeline correctness | 1-NN Euclidean on our split vs the UCR-published value (~0.665) | `0.663`, consistent |
 | Class imbalance inflating accuracy | Class ratio train/val/test = 0.488 / 0.484 / 0.484; also report macro-F1 and ROC-AUC | Balanced |
 | Augmentation leaking into evaluation | Augmentation is a model layer that is the identity when `training=False` (unit-checked) | Verified |
-| Path dependence of greedy search | Stage order fixed in advance by theory; a second pass revisits key axes | Planned |
+| Path dependence of greedy search | Stage order fixed in advance by theory; a second pass revisits key axes | Round 2 re-tested tokenizer/positions/norm/depth/FFN/LR/augmentation: S01's choice confirmed |
+| Published-number reproduction | Re-run the keras.io page version (`channels_first` pooling) and the same without the encoder | 93,130 params, test 0.845 (page conclusion: ~0.85); without encoder 0.870 |
 
 ## 5. Known limitations
 
