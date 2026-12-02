@@ -1,0 +1,99 @@
+# Task 2 Methodology: Controlled, Validation-Only Search on the FordA Transformer
+
+This document defines how every Task 2 modification is tested, why the protocol is
+trustworthy, and which threats to validity remain. The stage-by-stage numbers are in
+[`search_log.md`](search_log.md) (auto-generated); the code is in
+`src/classification/{engine,search,controls,report}.py`.
+
+## 1. Why FordA / the Transformer
+
+Task 2 requires at least three modifications to **one** baseline. The FordA Transformer
+is the more informative choice: the official model does not learn at all in Keras 3
+(Task 1A: test accuracy `0.5159` = majority class), and the cause is an identifiable
+architectural defect (1-channel `LayerNormalization` ≡ 0, see
+[`architecture.md`](architecture.md) §3.1). Improvements therefore test real
+hypotheses about sequence modelling rather than tuning noise.
+
+## 2. Experimental protocol (identical for every run)
+
+| Element | Setting | Why |
+| :--- | :--- | :--- |
+| Data | Official UCR `FordA_TRAIN` (3,601) / `FordA_TEST` (1,320) | Standard benchmark split; enables literature comparison |
+| Validation | TRAIN permuted with the run seed, last 20% held out (2,880 / 721) | Byte-identical to the official `validation_split=0.2` |
+| Training | Up to 150 epochs, `EarlyStopping(val_loss, patience=10, restore_best_weights)` | Official protocol, unchanged for every variant |
+| Selection metric | Validation accuracy at the restored epoch | Test set must never drive a decision |
+| Test set | Evaluated after every run, **stored but never read by the search code** | Reported post hoc only |
+| Seeds | Screen with seed 42; finalists re-run with seeds 43 and 44 | Each seed = new init **and** new train/val split |
+| Caching | Runs keyed by `(sha1(config), seed)` | Resumable; identical configs are never re-trained |
+
+### Greedy coordinate search
+
+Each stage changes **one design axis** around the current best configuration (the
+*incumbent*), so every decision is a controlled one-factor comparison:
+
+1. Screen every option (incumbent included) with seed 42, on the same split.
+2. Options within **0.015** of the best screen score (~1.3 binomial standard errors
+   on 721 validation series) and the incumbent are re-run with seeds 43 and 44.
+3. The option with the highest 3-seed mean validation accuracy wins, **unless** its
+   gain over the incumbent is < 0.002, in which case the incumbent is kept: a change
+   has to earn its place.
+
+Stage order follows the dependency chain implied by theory: the representation first
+(tokenizer, positions, normalization), then capacity (heads, FFN, depth, width,
+pooling), then optimization and regularization (dropout, LR, schedule, weight decay,
+batch size, augmentation, label smoothing).
+
+### Three rounds
+
+| Round | Stages | Purpose | Seeds per finalist |
+| :--- | :--- | :--- | :---: |
+| 1 | S01–S17 | One pass over every axis, starting from the official baseline | 3 |
+| 2 | R2_* | Re-test early axes under the repaired model (greedy search is path-dependent: S01 judged tokenizers while the official norm layout still blocked training); end with an **Occam step** | 5 |
+| 3 | R3_* | Evidence-driven: the FFT control showed the class signal is spectral, so test spectrogram (STFT) tokens and a waveform + spectrum hybrid | 5 |
+
+**Occam step.** When several options are statistically tied, the smallest model whose
+mean is no worse than the incumbent's by more than `MIN_GAIN` wins. This is applied
+only to capacity axes (head size) after S04 showed key_dim 32 ≈ 256.
+
+**Spectral tokens.** `STFTTokens` computes a Hann-windowed log-magnitude STFT with the
+same frame size/stride as the patch tokenizer (`keras.ops.stft`), so each token is
+one frame's spectrum (17 bins for 32-sample frames). The `patch_stft` hybrid
+concatenates the linear waveform patch embedding with the (layer-normalized)
+spectrum of the same frame and projects both to `d_model`: magnitude carries the
+frequency content; the waveform branch keeps phase/transient shape that the
+magnitude spectrum discards.
+
+## 3. Theory-driven hypotheses (with the data checks that back them)
+
+| # | Hypothesis | Evidence before training |
+| :--- | :--- | :--- |
+| H1 | The official model cannot learn: LN over 1 channel outputs the constant `β`, so the encoder computes `x + const`, and GAP of a z-normalized series is ≈ 0 for every sample. | Probe: LN output std `0.0` under both torch and TF backends; FordA per-series mean ≤ `1e-8`, std `0.999` (controls). |
+| H2 | Pointwise embedding alone is insufficient: without positions, self-attention + GAP is permutation-invariant, so the model can only use the **multiset of sample values**. | A logistic regression on 40-bin value histograms scores `0.514` test (chance). |
+| H3 | Class information is mostly spectral and shift-invariant, so local-context tokens (conv / patch) should work, positions should matter little, and time-shift augmentation should be label-preserving. | Log-|FFT| + logistic regression scores `0.902` test; 1-NN Euclidean (shape alignment) only `0.663`. |
+| H4 | Patch tokens (stride s) cut the sequence from 500 to ~500/s tokens: attention cost falls by ~s², which allows wider and deeper models within the same budget. | `O(L²)` attention; measured sec/epoch in `efficiency.png`. |
+
+## 4. Red-team checklist (legitimacy controls)
+
+| Threat | Control | Result |
+| :--- | :--- | :--- |
+| Train/test leakage | Nearest-train-neighbour distance for every test series | 0 exact, 0 near duplicates (min distance 9.77 vs median 31.6) |
+| Test-set selection bias | Search code reads only `record["val"]`; leaderboard CSV omits test metrics | By construction |
+| Validation overfitting from many comparisons | 3-seed / 3-split confirmation; MIN_GAIN rule; final multi-seed test evaluation | See final results |
+| Seed luck | Mean ± sd over seeds; McNemar test on test predictions for the final comparison | See final results |
+| Label/evaluation bug | Label-shuffle control: final config trained on permuted labels must give ~50% | Run after the search |
+| GPU non-determinism | Re-train the identical (config, seed) and compare predictions | Run after the search |
+| Data pipeline correctness | 1-NN Euclidean on our split vs the UCR-published value (~0.665) | `0.663`, consistent |
+| Class imbalance inflating accuracy | Class ratio train/val/test = 0.488 / 0.484 / 0.484; also report macro-F1 and ROC-AUC | Balanced |
+| Augmentation leaking into evaluation | Augmentation is a model layer that is the identity when `training=False` (unit-checked) | Verified |
+| Path dependence of greedy search | Stage order fixed in advance by theory; a second pass revisits key axes | Planned |
+
+## 5. Known limitations
+
+* **Greedy ≠ global.** Coordinate search can miss interactions (e.g. LR × batch size).
+  A second pass re-tests early axes under the final configuration.
+* **Wall-clock time is indicative only.** The GPU (RTX 4060 Laptop) was shared with
+  unrelated jobs during the search; parameter counts are the reliable cost measure.
+* **TF32 matmul** is enabled for all search runs (not for the Task 1 baseline run).
+* **Single validation split per seed.** 721 series give a standard error of ~1.1 pp
+  at 90% accuracy; differences below ~1.5 pp at one seed are treated as noise.
+* `params` counts include non-trainable sinusoidal buffers (500/s × d_model values).

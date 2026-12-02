@@ -34,6 +34,7 @@ Empirical checks on the official scripts and datasets identified several subtle 
 1. **FordA — 1-Channel `LayerNormalization` Collapse (Verified in Task 1A):**
    - `transformer_encoder` applies `layers.LayerNormalization(epsilon=1e-6)` directly on tensors of shape `(batch, 500, 1)`.
    - Because `LayerNormalization` defaults to `axis=-1` (the channel dimension of size `1`), `(x - mean) / sqrt(var + eps)` evaluates to `0.0` identically across all `500` timesteps (verified empirically: `min = max = abs_max = 0.0` on random `(4, 500, 1)` inputs).
+   - The collapse is backend-independent in Keras 3.15.1: the same probe gives `std = max|y| = 0.0` under both `KERAS_BACKEND=torch` and `KERAS_BACKEND=tensorflow`. The official page's reported `~0.85` test accuracy therefore could not be reproduced with the current Keras release; it was presumably obtained with an older Keras 2 / TF implementation whose numerics differed. We did not verify this on an old release.
    - Consequently, the normalized residual branch outputs only the learned scalar bias `beta`. On the trained Task 1A baseline (`29,258` params, `58` epochs), probing the first `LayerNormalization` layer yielded `output_std = 4.66e-10` and `max_abs_diff_from_beta = 0.0`. Because FordA series are zero-mean per sequence, `GlobalAveragePooling1D` after residual addition reduces every sample to an identical constant vector, causing the classifier to predict the majority class (`0`) for all `1,320` test samples (`test_accuracy = 0.5159`, `ROC-AUC = 0.5000`, confusion matrix `[[681, 0], [639, 0]]`).
 
 2. **FordA — Absence of Positional Encoding & Random Split Variance:**
@@ -48,3 +49,23 @@ Empirical checks on the official scripts and datasets identified several subtle 
    - The official example optimizes and reports MSE only in standardized units (`T (degC)` training std `≈ 8.635 °C`, so `1.0` normalized RMSE `≈ 8.635 °C`), rather than physical `°C` error (`MAE`, `RMSE`).
    - It uses only a train/validation split (`300,693` train rows / `119,858` val rows -> `118,352` validation windows) without an untouched chronological test split, trains with `shuffle=False` (Keras logs a warning ignoring `shuffle=True` on `tf.data.Dataset`), and omits trivial persistence / diurnal naive baselines.
    - In Task 1B (`5,153` params, `10` epochs), the baseline reached `val_mse_norm = 0.12099` (`RMSE = 3.004 °C`, `MAE = 2.356 °C`), outperforming the 13h persistence baseline (`RMSE = 5.664 °C`, `MAE = 4.394 °C`) and the 24h diurnal-naive baseline (`RMSE = 3.382 °C`, `MAE = 2.591 °C`), while still steadily decreasing at Epoch 10.
+
+5. **Jena Climate — Sentinel Location (Verified in Track B):**
+   - All 18 `wv (m/s) = -9999` rows (rows `343,578`–`343,595`, 13 Jul 2015 09:10–12:00) lie in the official **validation** segment, so they never affect the training mean/std but appear inside every validation window that covers them as z-scores of about `-10⁴`.
+   - A ridge regression on uncleaned windows scores a validation RMSE of `33.3 °C` (MAE `4.96 °C`) because the linear map passes the outlier straight through; after linear interpolation of the sentinels it scores `2.19 °C` val / `2.12 °C` test MAE. All naive references in Track B use cleaned data.
+
+## 4. Why the Official FordA Transformer Cannot Learn — Factor Diagnostic
+
+Starting from patch tokens (`Conv1D(32, kernel=16, stride=8)`, 61 tokens) and the otherwise official configuration, each candidate fix was added **alone** (seed 42, 40-epoch cap):
+
+| Configuration | Val acc | Train acc @ best |
+| :--- | :---: | :---: |
+| Patch tokens only (official encoder) | 0.519 | 0.508 |
+| + pre-norm layout | **0.900** | 0.913 |
+| + `ff_dim` 4 → 64 | 0.882 | 0.879 |
+| + learning rate 1e-4 → 1e-3 | 0.890 | 0.892 |
+| + head size 256 → 32 | 0.517 | 0.539 |
+| + all four | **0.900** | 0.911 |
+| + all four + sinusoidal positions | 0.871 | 0.887 |
+
+Training accuracy stays at chance for the official encoder, so this is an **optimisation failure, not overfitting**. In the official layout `LN` is applied to each branch *before* the residual add, so the residual stream itself is never normalized; combined with a 4-unit feed-forward bottleneck and a small learning rate, the gradient signal reaching the tokens is too weak to escape the majority-class solution. Any one of a normalized residual stream (pre/post-norm), a wider feed-forward block, or a 10× learning rate is enough to unblock learning. Shrinking the attention head alone does nothing, which locates the bottleneck in the residual/FFN path rather than in attention. Adding positions slightly *hurts*, consistent with a shift-invariant spectral class signal (§3 of [search_methodology.md](search_methodology.md)).

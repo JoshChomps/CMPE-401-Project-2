@@ -1,0 +1,1819 @@
+{
+  "incumbent": {
+    "embed": "patch_stft",
+    "d_model": 128,
+    "embed_kernel": 7,
+    "patch_size": 32,
+    "patch_stride": 16,
+    "pos_encoding": "none",
+    "norm_layout": "post",
+    "head_size": 32,
+    "num_heads": 4,
+    "ff_dim": 4,
+    "num_transformer_blocks": 1,
+    "dropout": 0.25,
+    "pooling": "gap",
+    "mlp_units": [
+      128
+    ],
+    "mlp_dropout": 0.4,
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "learning_rate": 0.0001,
+    "lr_schedule": "constant",
+    "label_smoothing": 0.0,
+    "batch_size": 64,
+    "max_epochs": 300,
+    "early_stopping_patience": 30,
+    "aug_shift": true,
+    "aug_scale": 0.0,
+    "aug_jitter": 0.0,
+    "aug_flip": false,
+    "shuffle_labels": false
+  },
+  "stages": [
+    {
+      "stage": "S01_tokenizer",
+      "question": "How should the 1-channel signal be turned into tokens?",
+      "theory": "1-channel LayerNorm is identically 0 (Task 1); pointwise tokens + GAP are a permutation-invariant set function; local conv / patch tokens add context and cut attention cost from O(500^2).",
+      "incumbent_before": "cf5409f727",
+      "winner": "c5d81971b9",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "cf5409f727",
+          "label": "official baseline",
+          "delta": {},
+          "screen_val_acc": 0.5159500693481276,
+          "seed_val_accs": [
+            0.5159500693481276,
+            0.5228848821081831,
+            0.5117891816920943
+          ],
+          "mean_val_acc": 0.5168747110494684,
+          "std_val_acc": 0.0056053424193167525
+        },
+        {
+          "hash": "7e1345cb67",
+          "label": "embed=pointwise, d_model=32",
+          "delta": {
+            "embed": "pointwise",
+            "d_model": 32
+          },
+          "screen_val_acc": 0.521497919556172,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "fd70e57cf3",
+          "label": "embed=conv, d_model=32",
+          "delta": {
+            "embed": "conv",
+            "d_model": 32
+          },
+          "screen_val_acc": 0.5159500693481276,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "cc5f680598",
+          "label": "embed=patch, d_model=32, patch_size=8, patch_stride=4",
+          "delta": {
+            "embed": "patch",
+            "d_model": 32,
+            "patch_size": 8,
+            "patch_stride": 4
+          },
+          "screen_val_acc": 0.5159500693481276,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "590fe0ff45",
+          "label": "embed=patch, d_model=32",
+          "delta": {
+            "embed": "patch",
+            "d_model": 32
+          },
+          "screen_val_acc": 0.5395284327323162,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "c5d81971b9",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16",
+          "delta": {
+            "embed": "patch",
+            "d_model": 32,
+            "patch_size": 32,
+            "patch_stride": 16
+          },
+          "screen_val_acc": 0.6324549237170597,
+          "seed_val_accs": [
+            0.6324549237170597,
+            0.6199722607489597,
+            0.608876560332871
+          ],
+          "mean_val_acc": 0.62043458159963,
+          "std_val_acc": 0.01179597856881473
+        }
+      ]
+    },
+    {
+      "stage": "S02_posenc",
+      "question": "Does explicit token order help?",
+      "theory": "Self-attention + GAP is permutation-invariant without positions; FordA faults may be shift-invariant, so order may matter less than local shape.",
+      "incumbent_before": "c5d81971b9",
+      "winner": "c5d81971b9",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "c5d81971b9",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16",
+          "delta": {},
+          "screen_val_acc": 0.6324549237170597,
+          "seed_val_accs": [
+            0.6324549237170597,
+            0.6199722607489597,
+            0.608876560332871
+          ],
+          "mean_val_acc": 0.62043458159963,
+          "std_val_acc": 0.01179597856881473
+        },
+        {
+          "hash": "b25e932055",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, pos_encoding=sinusoidal",
+          "delta": {
+            "pos_encoding": "sinusoidal"
+          },
+          "screen_val_acc": 0.5492371705963939,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "f700a84864",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, pos_encoding=learned",
+          "delta": {
+            "pos_encoding": "learned"
+          },
+          "screen_val_acc": 0.6047156726768377,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        }
+      ]
+    },
+    {
+      "stage": "S03_norm_layout",
+      "question": "Where should LayerNorm sit?",
+      "theory": "Official layout never normalizes the residual stream; pre-norm is the modern stable default, post-norm is the original Transformer.",
+      "incumbent_before": "c5d81971b9",
+      "winner": "25e51bc919",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "c5d81971b9",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16",
+          "delta": {},
+          "screen_val_acc": 0.6324549237170597,
+          "seed_val_accs": [
+            0.6324549237170597,
+            0.6199722607489597,
+            0.608876560332871
+          ],
+          "mean_val_acc": 0.62043458159963,
+          "std_val_acc": 0.01179597856881473
+        },
+        {
+          "hash": "7f81971f97",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=pre",
+          "delta": {
+            "norm_layout": "pre"
+          },
+          "screen_val_acc": 0.9237170596393898,
+          "seed_val_accs": [
+            0.9237170596393898,
+            0.9195561719833565,
+            0.912621359223301
+          ],
+          "mean_val_acc": 0.9186315302820157,
+          "std_val_acc": 0.0056053424193167525
+        },
+        {
+          "hash": "25e51bc919",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post",
+          "delta": {
+            "norm_layout": "post"
+          },
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9306518723994452,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9237170596393898,
+          "std_val_acc": 0.00635586088065997
+        }
+      ]
+    },
+    {
+      "stage": "S04_head_size",
+      "question": "Attention key_dim (head size)?",
+      "theory": "key_dim=256 for a 32-wide stream is heavily over-parameterised.",
+      "incumbent_before": "25e51bc919",
+      "winner": "25e51bc919",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "25e51bc919",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post",
+          "delta": {},
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9306518723994452,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9237170596393898,
+          "std_val_acc": 0.00635586088065997
+        },
+        {
+          "hash": "b7a8df265d",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, head_size=16",
+          "delta": {
+            "head_size": 16
+          },
+          "screen_val_acc": 0.9195561719833565,
+          "seed_val_accs": [
+            0.9195561719833565,
+            0.9237170596393898,
+            0.9112343966712899
+          ],
+          "mean_val_acc": 0.9181692094313454,
+          "std_val_acc": 0.00635586088065997
+        },
+        {
+          "hash": "ef0e0adad1",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, head_size=32",
+          "delta": {
+            "head_size": 32
+          },
+          "screen_val_acc": 0.9181692094313454,
+          "seed_val_accs": [
+            0.9181692094313454,
+            0.9431345353675451,
+            0.912621359223301
+          ],
+          "mean_val_acc": 0.9246417013407305,
+          "std_val_acc": 0.016253717828244973
+        },
+        {
+          "hash": "ee7815e0f8",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, head_size=64",
+          "delta": {
+            "head_size": 64
+          },
+          "screen_val_acc": 0.9181692094313454,
+          "seed_val_accs": [
+            0.9181692094313454,
+            0.9361997226074896,
+            0.9195561719833565
+          ],
+          "mean_val_acc": 0.9246417013407305,
+          "std_val_acc": 0.010033534172080765
+        }
+      ]
+    },
+    {
+      "stage": "S05_num_heads",
+      "question": "Number of attention heads?",
+      "theory": "More heads = more distinct attention patterns at same key_dim.",
+      "incumbent_before": "25e51bc919",
+      "winner": "25e51bc919",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "25e51bc919",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post",
+          "delta": {},
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9306518723994452,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9237170596393898,
+          "std_val_acc": 0.00635586088065997
+        },
+        {
+          "hash": "aa293c103e",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_heads=2",
+          "delta": {
+            "num_heads": 2
+          },
+          "screen_val_acc": 0.9029126213592233,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "6ab422837a",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_heads=8",
+          "delta": {
+            "num_heads": 8
+          },
+          "screen_val_acc": 0.9167822468793343,
+          "seed_val_accs": [
+            0.9167822468793343,
+            0.926490984743412,
+            0.9070735090152566
+          ],
+          "mean_val_acc": 0.9167822468793343,
+          "std_val_acc": 0.009708737864077666
+        }
+      ]
+    },
+    {
+      "stage": "S06_ff_dim",
+      "question": "Feed-forward width?",
+      "theory": "ff_dim=4 is a bottleneck; the Transformer default is 4x d_model.",
+      "incumbent_before": "25e51bc919",
+      "winner": "25e51bc919",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "25e51bc919",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post",
+          "delta": {},
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9306518723994452,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9237170596393898,
+          "std_val_acc": 0.00635586088065997
+        },
+        {
+          "hash": "9b5b1ccd62",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=32",
+          "delta": {
+            "ff_dim": 32
+          },
+          "screen_val_acc": 0.9153952843273232,
+          "seed_val_accs": [
+            0.9153952843273232,
+            0.9334257975034674,
+            0.9112343966712899
+          ],
+          "mean_val_acc": 0.9200184928340268,
+          "std_val_acc": 0.011795978568814673
+        },
+        {
+          "hash": "ef2c4e6b3e",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=64",
+          "delta": {
+            "ff_dim": 64
+          },
+          "screen_val_acc": 0.9140083217753121,
+          "seed_val_accs": [
+            0.9140083217753121,
+            0.9334257975034674,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9218677762367083,
+          "std_val_acc": 0.010223460188393884
+        },
+        {
+          "hash": "112c3ede72",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=128",
+          "delta": {
+            "ff_dim": 128
+          },
+          "screen_val_acc": 0.9209431345353676,
+          "seed_val_accs": [
+            0.9209431345353676,
+            0.9348127600554785,
+            0.9029126213592233
+          ],
+          "mean_val_acc": 0.9195561719833565,
+          "std_val_acc": 0.015995232447532304
+        }
+      ]
+    },
+    {
+      "stage": "S07_depth",
+      "question": "Number of encoder blocks?",
+      "theory": "Depth vs. overfitting on 2,880 training series.",
+      "incumbent_before": "25e51bc919",
+      "winner": "c8f59fcd78",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "25e51bc919",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post",
+          "delta": {},
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9306518723994452,
+            0.9181692094313454
+          ],
+          "mean_val_acc": 0.9237170596393898,
+          "std_val_acc": 0.00635586088065997
+        },
+        {
+          "hash": "c8f59fcd78",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {
+            "num_transformer_blocks": 1
+          },
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.941747572815534,
+            0.926490984743412
+          ],
+          "mean_val_acc": 0.9301895515487749,
+          "std_val_acc": 0.010223460188393884
+        },
+        {
+          "hash": "d660a1d529",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=2",
+          "delta": {
+            "num_transformer_blocks": 2
+          },
+          "screen_val_acc": 0.9098474341192788,
+          "seed_val_accs": [
+            0.9098474341192788,
+            0.9361997226074896,
+            0.9195561719833565
+          ],
+          "mean_val_acc": 0.9218677762367083,
+          "std_val_acc": 0.013327355807119341
+        },
+        {
+          "hash": "65f349db6a",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=6",
+          "delta": {
+            "num_transformer_blocks": 6
+          },
+          "screen_val_acc": 0.9153952843273232,
+          "seed_val_accs": [
+            0.9153952843273232,
+            0.9320388349514563,
+            0.9042995839112344
+          ],
+          "mean_val_acc": 0.9172445677300046,
+          "std_val_acc": 0.013961783514139153
+        }
+      ]
+    },
+    {
+      "stage": "S08_d_model",
+      "question": "Embedding width?",
+      "theory": "Width of the residual stream / token features.",
+      "incumbent_before": "c8f59fcd78",
+      "winner": "4dcc88fc3d",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "c8f59fcd78",
+          "label": "embed=patch, d_model=32, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.941747572815534,
+            0.926490984743412
+          ],
+          "mean_val_acc": 0.9301895515487749,
+          "std_val_acc": 0.010223460188393884
+        },
+        {
+          "hash": "7e8a511eb6",
+          "label": "embed=patch, d_model=16, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {
+            "d_model": 16
+          },
+          "screen_val_acc": 0.9223300970873787,
+          "seed_val_accs": [
+            0.9223300970873787,
+            0.9375866851595007,
+            0.9292649098474342
+          ],
+          "mean_val_acc": 0.9297272306981045,
+          "std_val_acc": 0.007638794101645076
+        },
+        {
+          "hash": "7742f95b0c",
+          "label": "embed=patch, d_model=64, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {
+            "d_model": 64
+          },
+          "screen_val_acc": 0.9320388349514563,
+          "seed_val_accs": [
+            0.9320388349514563,
+            0.9348127600554785,
+            0.9278779472954231
+          ],
+          "mean_val_acc": 0.931576514100786,
+          "std_val_acc": 0.003490445878534788
+        },
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {
+            "d_model": 128
+          },
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        }
+      ]
+    },
+    {
+      "stage": "S09_pooling",
+      "question": "Sequence pooling?",
+      "theory": "Faults may be localized events: max-pool keeps peaks that average-pool dilutes.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "3abd9e9bf5",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, pooling=gmp",
+          "delta": {
+            "pooling": "gmp"
+          },
+          "screen_val_acc": 0.9251040221914009,
+          "seed_val_accs": [
+            0.9251040221914009,
+            0.9320388349514563,
+            0.9251040221914009
+          ],
+          "mean_val_acc": 0.9274156264447527,
+          "std_val_acc": 0.00400381601379768
+        },
+        {
+          "hash": "8f0e47cbd6",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, pooling=gap_gmp",
+          "delta": {
+            "pooling": "gap_gmp"
+          },
+          "screen_val_acc": 0.9278779472954231,
+          "seed_val_accs": [
+            0.9278779472954231,
+            0.9237170596393898,
+            0.9292649098474342
+          ],
+          "mean_val_acc": 0.9269533055940823,
+          "std_val_acc": 0.0028871927870542744
+        }
+      ]
+    },
+    {
+      "stage": "S10_dropout",
+      "question": "Encoder dropout?",
+      "theory": "Regularization strength.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "56146c1f22",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.0",
+          "delta": {
+            "dropout": 0.0
+          },
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9486823855755895,
+            0.9237170596393898
+          ],
+          "mean_val_acc": 0.9357374017568193,
+          "std_val_acc": 0.012508321089661281
+        },
+        {
+          "hash": "fbf7e2161e",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.1",
+          "delta": {
+            "dropout": 0.1
+          },
+          "screen_val_acc": 0.9292649098474342,
+          "seed_val_accs": [
+            0.9292649098474342,
+            0.9445214979195562,
+            0.9292649098474342
+          ],
+          "mean_val_acc": 0.9343504392048082,
+          "std_val_acc": 0.008808395230354897
+        },
+        {
+          "hash": "ebcfd504fa",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, dropout=0.4",
+          "delta": {
+            "dropout": 0.4
+          },
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.941747572815534,
+            0.9278779472954231
+          ],
+          "mean_val_acc": 0.9352750809061489,
+          "std_val_acc": 0.006980891757069577
+        }
+      ]
+    },
+    {
+      "stage": "S11_lr",
+      "question": "Peak learning rate?",
+      "theory": "1e-4 is conservative for a small model.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "00fdd08677",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.0003",
+          "delta": {
+            "learning_rate": 0.0003
+          },
+          "screen_val_acc": 0.9167822468793343,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "c81be59c9d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.001",
+          "delta": {
+            "learning_rate": 0.001
+          },
+          "screen_val_acc": 0.9306518723994452,
+          "seed_val_accs": [
+            0.9306518723994452,
+            0.9403606102635229,
+            0.9251040221914009
+          ],
+          "mean_val_acc": 0.9320388349514563,
+          "std_val_acc": 0.0077222806696671566
+        }
+      ]
+    },
+    {
+      "stage": "S12_schedule",
+      "question": "Learning-rate schedule?",
+      "theory": "Warmup stabilizes early attention training; plateau decay refines the optimum.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "64b8adf1b9",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, lr_schedule=plateau",
+          "delta": {
+            "lr_schedule": "plateau"
+          },
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9361997226074896,
+            0.9320388349514563
+          ],
+          "mean_val_acc": 0.9343504392048082,
+          "std_val_acc": 0.002118620293553323
+        },
+        {
+          "hash": "8ff556d639",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, lr_schedule=warmup_cosine",
+          "delta": {
+            "lr_schedule": "warmup_cosine"
+          },
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.941747572815534,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9357374017568193,
+          "std_val_acc": 0.0056053424193167525
+        }
+      ]
+    },
+    {
+      "stage": "S13_optimizer",
+      "question": "Decoupled weight decay?",
+      "theory": "AdamW regularizes without interfering with adaptive moments.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "42830ccb63",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, optimizer=adamw, weight_decay=0.0001",
+          "delta": {
+            "optimizer": "adamw",
+            "weight_decay": 0.0001
+          },
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9348127600554785,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9338881183541378,
+          "std_val_acc": 0.0028871927870542744
+        },
+        {
+          "hash": "ec7eb4e776",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, optimizer=adamw, weight_decay=0.01",
+          "delta": {
+            "optimizer": "adamw",
+            "weight_decay": 0.01
+          },
+          "screen_val_acc": 0.9320388349514563,
+          "seed_val_accs": [
+            0.9320388349514563,
+            0.9348127600554785,
+            0.9334257975034674
+          ],
+          "mean_val_acc": 0.9334257975034674,
+          "std_val_acc": 0.001386962552011095
+        }
+      ]
+    },
+    {
+      "stage": "S14_batch_size",
+      "question": "Batch size?",
+      "theory": "Gradient noise vs. steps per epoch.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "bf893d6b68",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, batch_size=32",
+          "delta": {
+            "batch_size": 32
+          },
+          "screen_val_acc": 0.926490984743412,
+          "seed_val_accs": [
+            0.926490984743412,
+            0.941747572815534,
+            0.9320388349514563
+          ],
+          "mean_val_acc": 0.9334257975034674,
+          "std_val_acc": 0.0077222806696671566
+        },
+        {
+          "hash": "4e910f2d2d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, batch_size=128",
+          "delta": {
+            "batch_size": 128
+          },
+          "screen_val_acc": 0.9251040221914009,
+          "seed_val_accs": [
+            0.9251040221914009,
+            0.9375866851595007,
+            0.9334257975034674
+          ],
+          "mean_val_acc": 0.9320388349514563,
+          "std_val_acc": 0.00635586088065997
+        }
+      ]
+    },
+    {
+      "stage": "S15_augment",
+      "question": "Training-time augmentation?",
+      "theory": "Engine-noise windows are segments of a stationary process: time shift should be label-preserving; scale/jitter add robustness; sign flip tests polarity invariance.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "804cb8e56b",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, aug_shift=True",
+          "delta": {
+            "aug_shift": true
+          },
+          "screen_val_acc": 0.9195561719833565,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "fb9f1619eb",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, aug_scale=0.1, aug_jitter=0.05",
+          "delta": {
+            "aug_scale": 0.1,
+            "aug_jitter": 0.05
+          },
+          "screen_val_acc": 0.9375866851595007,
+          "seed_val_accs": [
+            0.9375866851595007,
+            0.9348127600554785,
+            0.9237170596393898
+          ],
+          "mean_val_acc": 0.9320388349514563,
+          "std_val_acc": 0.007339115980761691
+        },
+        {
+          "hash": "f6580929a1",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, aug_shift=True, aug_scale=0.1, aug_jitter=0.05",
+          "delta": {
+            "aug_shift": true,
+            "aug_scale": 0.1,
+            "aug_jitter": 0.05
+          },
+          "screen_val_acc": 0.9251040221914009,
+          "seed_val_accs": [
+            0.9251040221914009,
+            0.9389736477115118,
+            0.9334257975034674
+          ],
+          "mean_val_acc": 0.9325011558021267,
+          "std_val_acc": 0.006980891757069576
+        },
+        {
+          "hash": "5976f47c4e",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, aug_flip=True",
+          "delta": {
+            "aug_flip": true
+          },
+          "screen_val_acc": 0.9209431345353676,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        }
+      ]
+    },
+    {
+      "stage": "S16_label_smoothing",
+      "question": "Label smoothing?",
+      "theory": "Calibrates over-confident predictions, mild regularizer.",
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "4dcc88fc3d",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "ae161a90b4",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, label_smoothing=0.1",
+          "delta": {
+            "label_smoothing": 0.1
+          },
+          "screen_val_acc": 0.9320388349514563,
+          "seed_val_accs": [
+            0.9320388349514563,
+            0.941747572815534,
+            0.9348127600554785
+          ],
+          "mean_val_acc": 0.9361997226074896,
+          "std_val_acc": 0.005000764598424394
+        }
+      ]
+    },
+    {
+      "stage": "S17_training_budget",
+      "question": "Longer training / more patient early stopping?",
+      "theory": "The official 150 epochs / patience 10 may stop a slowly improving model early (the official page reports convergence at ~110-120 epochs).",
+      "occam": false,
+      "incumbent_before": "4dcc88fc3d",
+      "winner": "975f2fdfbc",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "4dcc88fc3d",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9389736477115118,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9348127600554785,
+          "std_val_acc": 0.004160887656033285
+        },
+        {
+          "hash": "d4b74626d2",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, early_stopping_patience=20",
+          "delta": {
+            "early_stopping_patience": 20
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9431345353675451,
+            0.9292649098474342
+          ],
+          "mean_val_acc": 0.9357374017568193,
+          "std_val_acc": 0.006980891757069577
+        },
+        {
+          "hash": "920eca1bd6",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=20",
+          "delta": {
+            "max_epochs": 300,
+            "early_stopping_patience": 20
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9334257975034674,
+          "seed_val_accs": [
+            0.9334257975034674,
+            0.9514563106796117,
+            0.9348127600554785
+          ],
+          "mean_val_acc": 0.9398982894128526,
+          "std_val_acc": 0.010033534172080765
+        },
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "max_epochs": 300,
+            "early_stopping_patience": 30
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452
+          ],
+          "mean_val_acc": 0.9403606102635229,
+          "std_val_acc": 0.012327592811810797
+        }
+      ]
+    },
+    {
+      "stage": "R2_tokenizer",
+      "question": "Tokenizer, re-tested under the repaired encoder?",
+      "theory": "S01 chose patch-32 while the official norm layout blocked training; finer, overlapping, or CNN-stem tokens may win once optimisation works. A conv stem adds the local filter bank that FCN/ResNet rely on.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "dc0d89544d",
+          "label": "embed=patch, d_model=128, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "patch_size": 16,
+            "patch_stride": 8
+          },
+          "params": 548102,
+          "screen_val_acc": 0.9140083217753121,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "f0662b6941",
+          "label": "embed=patch, d_model=128, patch_size=32, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "patch_stride": 8
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9403606102635229,
+            0.9334257975034674,
+            0.9361997226074896,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9392510402219141,
+          "std_val_acc": 0.006534934252088622
+        },
+        {
+          "hash": "8c92192303",
+          "label": "embed=patch, d_model=128, patch_size=64, patch_stride=32, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "patch_size": 64,
+            "patch_stride": 32
+          },
+          "params": 554246,
+          "screen_val_acc": 0.9237170596393898,
+          "seed_val_accs": [
+            0.9237170596393898,
+            0.9320388349514563,
+            0.9140083217753121,
+            0.9195561719833565,
+            0.9375866851595007
+          ],
+          "mean_val_acc": 0.925381414701803,
+          "std_val_acc": 0.009478141227888976
+        },
+        {
+          "hash": "3e83b963e6",
+          "label": "embed=convstem, d_model=128, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "convstem",
+            "patch_size": 16,
+            "patch_stride": 8
+          },
+          "params": 810246,
+          "screen_val_acc": 0.9320388349514563,
+          "seed_val_accs": [
+            0.9320388349514563,
+            0.9361997226074896,
+            0.9348127600554785,
+            0.9375866851595007,
+            0.9361997226074896
+          ],
+          "mean_val_acc": 0.9353675450762828,
+          "std_val_acc": 0.002103432855492801
+        },
+        {
+          "hash": "322bd20051",
+          "label": "embed=convstem, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "convstem"
+          },
+          "params": 1072390,
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.941747572815534,
+            0.9278779472954231,
+            0.9361997226074896,
+            0.9348127600554785
+          ],
+          "mean_val_acc": 0.9350901525658808,
+          "std_val_acc": 0.004942726679946034
+        }
+      ]
+    },
+    {
+      "stage": "R2_posenc",
+      "question": "Positional encoding, re-tested?",
+      "theory": "Re-check H3 (shift-invariant spectral signal) under the working model.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "390bf068e0",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, pos_encoding=sinusoidal, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "pos_encoding": "sinusoidal"
+          },
+          "params": 553990,
+          "screen_val_acc": 0.8987517337031901,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "640634bbdf",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, pos_encoding=learned, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "pos_encoding": "learned"
+          },
+          "params": 553990,
+          "screen_val_acc": 0.9237170596393898,
+          "seed_val_accs": [
+            0.9237170596393898,
+            0.926490984743412,
+            0.9167822468793343,
+            0.9251040221914009,
+            0.9361997226074896
+          ],
+          "mean_val_acc": 0.9256588072122053,
+          "std_val_acc": 0.006976297553375471
+        }
+      ]
+    },
+    {
+      "stage": "R2_norm_layout",
+      "question": "Pre- vs post-norm after the depth change?",
+      "theory": "Pre-norm mainly helps deep stacks; with one block the two should tie.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "a571ebb9f4",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=pre, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "norm_layout": "pre"
+          },
+          "params": 550406,
+          "screen_val_acc": 0.912621359223301,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        }
+      ]
+    },
+    {
+      "stage": "R2_depth",
+      "question": "Depth, re-tested with the new tokenizer/width?",
+      "theory": "Wider residual stream may support a second block.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "5c8bc2a338",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=2, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "num_transformer_blocks": 2
+          },
+          "params": 1079306,
+          "screen_val_acc": 0.9292649098474342,
+          "seed_val_accs": [
+            0.9292649098474342,
+            0.9334257975034674,
+            0.9167822468793343,
+            0.9292649098474342,
+            0.9375866851595007
+          ],
+          "mean_val_acc": 0.9292649098474343,
+          "std_val_acc": 0.007784308016866726
+        },
+        {
+          "hash": "5b806f81b7",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=3, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "num_transformer_blocks": 3
+          },
+          "params": 1608462,
+          "screen_val_acc": 0.926490984743412,
+          "seed_val_accs": [
+            0.926490984743412,
+            0.9251040221914009,
+            0.9195561719833565,
+            0.9292649098474342,
+            0.9348127600554785
+          ],
+          "mean_val_acc": 0.9270457697642165,
+          "std_val_acc": 0.0055996197609393455
+        }
+      ]
+    },
+    {
+      "stage": "R2_ff_dim",
+      "question": "Feed-forward width at d_model=128?",
+      "theory": "ff_dim=4 is a 32x bottleneck at d_model=128; 4x d_model is standard.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "dafd7eb829",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=128, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "ff_dim": 128
+          },
+          "params": 582018,
+          "screen_val_acc": 0.9348127600554785,
+          "seed_val_accs": [
+            0.9348127600554785,
+            0.9431345353675451,
+            0.9251040221914009,
+            0.9389736477115118,
+            0.9403606102635229
+          ],
+          "mean_val_acc": 0.9364771151178918,
+          "std_val_acc": 0.007031229878300455
+        },
+        {
+          "hash": "fa1f40cc07",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, ff_dim=512, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "ff_dim": 512
+          },
+          "params": 680706,
+          "screen_val_acc": 0.9278779472954231,
+          "seed_val_accs": [
+            0.9278779472954231,
+            0.9375866851595007,
+            0.9251040221914009,
+            0.9348127600554785,
+            0.9389736477115118
+          ],
+          "mean_val_acc": 0.932871012482663,
+          "std_val_acc": 0.006093171327736141
+        }
+      ]
+    },
+    {
+      "stage": "R2_lr",
+      "question": "Learning rate, re-tested?",
+      "theory": "Optimal LR shifts with width and depth.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "0786e341a1",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.0003, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "learning_rate": 0.0003
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9375866851595007,
+            0.9334257975034674,
+            0.9292649098474342,
+            0.941747572815534
+          ],
+          "mean_val_acc": 0.9356449375866852,
+          "std_val_acc": 0.004662340170311124
+        },
+        {
+          "hash": "048b9a4157",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, learning_rate=0.001, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "learning_rate": 0.001
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9292649098474342,
+          "seed_val_accs": [
+            0.9292649098474342,
+            0.9486823855755895,
+            0.9223300970873787,
+            0.926490984743412,
+            0.9431345353675451
+          ],
+          "mean_val_acc": 0.9339805825242719,
+          "std_val_acc": 0.011335820661138718
+        }
+      ]
+    },
+    {
+      "stage": "R2_augment",
+      "question": "Augmentation, re-tested?",
+      "theory": "Regularization matters more once the model fits the training set.",
+      "occam": false,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "975f2fdfbc",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "ed86aeaa4f",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_scale=0.1, aug_jitter=0.05",
+          "delta": {
+            "aug_scale": 0.1,
+            "aug_jitter": 0.05
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9334257975034674,
+          "seed_val_accs": [
+            0.9334257975034674,
+            0.941747572815534,
+            0.9223300970873787,
+            0.9292649098474342,
+            0.9486823855755895
+          ],
+          "mean_val_acc": 0.9350901525658808,
+          "std_val_acc": 0.010351238922077826
+        },
+        {
+          "hash": "64f71b6b13",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True, aug_scale=0.1, aug_jitter=0.05",
+          "delta": {
+            "aug_shift": true,
+            "aug_scale": 0.1,
+            "aug_jitter": 0.05
+          },
+          "params": 550150,
+          "screen_val_acc": 0.9181692094313454,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        }
+      ]
+    },
+    {
+      "stage": "R2_occam_head_size",
+      "question": "Smallest attention head that is not worse (parsimony)?",
+      "theory": "S04 showed key_dim 32/64 tie with 256 at a fraction of the parameters; prefer the simpler model when accuracy is statistically tied.",
+      "occam": true,
+      "incumbent_before": "975f2fdfbc",
+      "winner": "16d251b0fc",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "975f2fdfbc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 550150,
+          "screen_val_acc": 0.9361997226074896,
+          "seed_val_accs": [
+            0.9361997226074896,
+            0.9542302357836339,
+            0.9306518723994452,
+            0.9320388349514563,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9406380027739252,
+          "std_val_acc": 0.010805853637049901
+        },
+        {
+          "hash": "5047542a5b",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=16, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "head_size": 16
+          },
+          "params": 55750,
+          "screen_val_acc": 0.9292649098474342,
+          "seed_val_accs": [
+            0.9292649098474342,
+            0.941747572815534,
+            0.926490984743412,
+            0.9292649098474342,
+            0.9431345353675451
+          ],
+          "mean_val_acc": 0.9339805825242719,
+          "std_val_acc": 0.00782128831060842
+        },
+        {
+          "hash": "16d251b0fc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "head_size": 32
+          },
+          "params": 88710,
+          "screen_val_acc": 0.9389736477115118,
+          "seed_val_accs": [
+            0.9389736477115118,
+            0.9459084604715673,
+            0.9320388349514563,
+            0.9348127600554785,
+            0.9528432732316228
+          ],
+          "mean_val_acc": 0.9409153952843272,
+          "std_val_acc": 0.008470697078836319
+        },
+        {
+          "hash": "3e061ce0ee",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=64, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "head_size": 64
+          },
+          "params": 154630,
+          "screen_val_acc": 0.9334257975034674,
+          "seed_val_accs": [
+            0.9334257975034674,
+            0.9500693481276006,
+            0.9306518723994452,
+            0.9278779472954231,
+            0.9403606102635229
+          ],
+          "mean_val_acc": 0.9364771151178918,
+          "std_val_acc": 0.008902527897853651
+        }
+      ]
+    },
+    {
+      "stage": "R3_spectral_tokens",
+      "question": "Spectrogram (STFT) tokens instead of / alongside raw waveform patches?",
+      "theory": "H3: FordA's class signal is spectral (log-|FFT| + logistic regression = 0.902 test). Giving attention log-magnitude spectra per frame (as audio Transformers do) hands it the frequency features directly instead of forcing a 32-tap linear patch filter to learn them.",
+      "occam": false,
+      "incumbent_before": "16d251b0fc",
+      "winner": "73e33d3843",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "16d251b0fc",
+          "label": "embed=patch, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 88710,
+          "screen_val_acc": 0.9389736477115118,
+          "seed_val_accs": [
+            0.9389736477115118,
+            0.9459084604715673,
+            0.9320388349514563,
+            0.9348127600554785,
+            0.9528432732316228
+          ],
+          "mean_val_acc": 0.9409153952843272,
+          "std_val_acc": 0.008470697078836319
+        },
+        {
+          "hash": "f07b0a9a4b",
+          "label": "embed=stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "stft"
+          },
+          "params": 86824,
+          "screen_val_acc": 0.9278779472954231,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "9ef2d21683",
+          "label": "embed=stft, d_model=128, patch_size=32, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "stft",
+            "patch_stride": 8
+          },
+          "params": 86824,
+          "screen_val_acc": 0.9403606102635229,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        },
+        {
+          "hash": "f0ac0d8e5e",
+          "label": "embed=stft, d_model=128, patch_size=64, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "stft",
+            "patch_size": 64
+          },
+          "params": 88904,
+          "screen_val_acc": 0.9500693481276006,
+          "seed_val_accs": [
+            0.9500693481276006,
+            0.9611650485436893,
+            0.9389736477115118,
+            0.941747572815534,
+            0.9514563106796117
+          ],
+          "mean_val_acc": 0.9486823855755894,
+          "std_val_acc": 0.00877192138742962
+        },
+        {
+          "hash": "73e33d3843",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "embed": "patch_stft"
+          },
+          "params": 107432,
+          "screen_val_acc": 0.955617198335645,
+          "seed_val_accs": [
+            0.955617198335645,
+            0.9750346740638003,
+            0.9514563106796117,
+            0.9639389736477115,
+            0.9625520110957004
+          ],
+          "mean_val_acc": 0.9617198335644938,
+          "std_val_acc": 0.009020589482113227
+        }
+      ]
+    },
+    {
+      "stage": "R3_lr",
+      "question": "Learning rate for the round-3 tokenizer?",
+      "theory": "A different input distribution (log-spectra) can shift the optimal step size.",
+      "occam": false,
+      "incumbent_before": "73e33d3843",
+      "winner": "73e33d3843",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "73e33d3843",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 107432,
+          "screen_val_acc": 0.955617198335645,
+          "seed_val_accs": [
+            0.955617198335645,
+            0.9750346740638003,
+            0.9514563106796117,
+            0.9639389736477115,
+            0.9625520110957004
+          ],
+          "mean_val_acc": 0.9617198335644938,
+          "std_val_acc": 0.009020589482113227
+        },
+        {
+          "hash": "d6112e7026",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, learning_rate=0.0003, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "learning_rate": 0.0003
+          },
+          "params": 107432,
+          "screen_val_acc": 0.9500693481276006,
+          "seed_val_accs": [
+            0.9500693481276006,
+            0.9722607489597781,
+            0.955617198335645,
+            0.9611650485436893,
+            0.9653259361997226
+          ],
+          "mean_val_acc": 0.9608876560332871,
+          "std_val_acc": 0.008572281353876526
+        },
+        {
+          "hash": "d162aa2731",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, learning_rate=0.001, max_epochs=300, early_stopping_patience=30",
+          "delta": {
+            "learning_rate": 0.001
+          },
+          "params": 107432,
+          "screen_val_acc": 0.9597780859916782,
+          "seed_val_accs": [
+            0.9597780859916782,
+            0.9833564493758669,
+            0.955617198335645,
+            0.9639389736477115,
+            0.9500693481276006
+          ],
+          "mean_val_acc": 0.9625520110957005,
+          "std_val_acc": 0.01271172176131994
+        }
+      ]
+    },
+    {
+      "stage": "R3_augment",
+      "question": "Augmentation with the round-3 tokenizer?",
+      "theory": "Time shift moves frame boundaries but leaves the spectrum unchanged; amplitude scaling becomes an additive offset in log-magnitude.",
+      "occam": false,
+      "incumbent_before": "73e33d3843",
+      "winner": "7498f1119a",
+      "changed": true,
+      "candidates": [
+        {
+          "hash": "73e33d3843",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30",
+          "delta": {},
+          "params": 107432,
+          "screen_val_acc": 0.955617198335645,
+          "seed_val_accs": [
+            0.955617198335645,
+            0.9750346740638003,
+            0.9514563106796117,
+            0.9639389736477115,
+            0.9625520110957004
+          ],
+          "mean_val_acc": 0.9617198335644938,
+          "std_val_acc": 0.009020589482113227
+        },
+        {
+          "hash": "7498f1119a",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True",
+          "delta": {
+            "aug_shift": true
+          },
+          "params": 107432,
+          "screen_val_acc": 0.955617198335645,
+          "seed_val_accs": [
+            0.955617198335645,
+            0.9805825242718447,
+            0.9625520110957004,
+            0.9611650485436893,
+            0.9680998613037448
+          ],
+          "mean_val_acc": 0.9656033287101249,
+          "std_val_acc": 0.009478141227888976
+        },
+        {
+          "hash": "9b580e2c36",
+          "label": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_scale=0.1, aug_jitter=0.05",
+          "delta": {
+            "aug_scale": 0.1,
+            "aug_jitter": 0.05
+          },
+          "params": 107432,
+          "screen_val_acc": 0.5159500693481276,
+          "seed_val_accs": null,
+          "mean_val_acc": null,
+          "std_val_acc": null
+        }
+      ]
+    }
+  ]
+}

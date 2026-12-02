@@ -1,0 +1,44 @@
+{
+  "data": {
+    "leakage": {
+      "exact_duplicates": 0,
+      "near_duplicates_lt_1pct_of_median_distance": 0,
+      "min_nn_distance": 9.771947860717773,
+      "median_pairwise_distance": 31.591384887695312
+    },
+    "class_balance": {
+      "train": {
+        "n": 2880,
+        "frac_class1": 0.48819444444444443
+      },
+      "val": {
+        "n": 721,
+        "frac_class1": 0.4840499306518724
+      },
+      "test": {
+        "n": 1320,
+        "frac_class1": 0.48409090909090907
+      }
+    },
+    "per_series_normalization": {
+      "max_abs_mean": 1.0490417423625331e-08,
+      "std_range": [
+        0.9989994764328003,
+        0.9989995956420898
+      ]
+    },
+    "one_nn_euclidean": {
+      "val_acc": 0.6851595006934813,
+      "test_acc": 0.6628787878787878
+    },
+    "fft_logreg": {
+      "C": 0.1,
+      "val_acc": 0.9029126213592233,
+      "test_acc": 0.9022727272727272
+    },
+    "value_histogram_logreg": {
+      "val_acc": 0.5284327323162274,
+      "test_acc": 0.5143939393939394
+    }
+  }
+}

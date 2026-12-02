@@ -50,7 +50,8 @@ This populates `reference/keras_official/` and downloads FordA (`data/ford_a/`) 
 
 - [x] Repository scaffold, reproducible resource fetcher, and CUDA environment verified
 - [x] **Task 1:** Reproduce both official Keras baselines (FordA Transformer & Jena Climate LSTM)
-- [ ] **Task 2:** Implement and benchmark at least three controlled modifications
+- [x] **Task 2:** Implement and benchmark at least three controlled modifications (FordA search complete, 3 rounds / 27 stages; final 5-seed test evaluation pending)
+- [ ] **Track B (extra):** Jena Climate LSTM search (engine, protocol and baselines ready; search pending)
 - [ ] **Task 3:** Populate benchmark summary tables and figures
 - [ ] **Task 4:** Complete reflection answers in the benchmark summary
 
@@ -78,9 +79,48 @@ Run via `KERAS_BACKEND=torch .venv/Scripts/python.exe -m src.forecasting.baselin
 - Figures: [`results/figures/task1_jena_baseline_loss.png`](results/figures/task1_jena_baseline_loss.png), [`results/figures/task1_jena_baseline_predictions.png`](results/figures/task1_jena_baseline_predictions.png)
 - Metrics JSON: [`results/metrics/task1_jena_baseline.json`](results/metrics/task1_jena_baseline.json)
 
+## Task 2 — FordA Transformer: Controlled Modifications (status: search complete)
+
+A validation-only greedy coordinate search (one design axis per stage, finalists confirmed
+on 3–5 seeds, each seed a different train/val split; test set never used for selection).
+Protocol and red-team checklist: [`docs/search_methodology.md`](docs/search_methodology.md);
+every stage's numbers: [`docs/search_log.md`](docs/search_log.md).
+
+Adopted modifications (validation accuracy, multi-seed mean; **test results pending the final 5-seed evaluation**):
+
+| Step | Modification | Why (theory) | Val acc | Params |
+| :--- | :--- | :--- | :---: | ---: |
+| Baseline | Official Keras example | 1-channel LayerNorm ≡ 0 → encoder outputs `x + const`; GAP of z-normalized series ≈ 0 | 0.517 | 29,258 |
+| S01 | Patch tokens (`Conv1D(32, k=32, s=16)`) | Pointwise tokens + GAP are permutation-invariant (value-histogram control = chance) | 0.620 | 543,922 |
+| S03 | Post-norm residual layout | Official layout never normalizes the residual stream → optimisation stalls (factor diagnostic) | 0.924 | 543,922 |
+| S07 | 1 encoder block (was 4) | Deeper stacks overfit 2,880 training series | 0.930 | 140,134 |
+| S08 | `d_model` 32 → 128 | Wider token features | 0.935 | 550,150 |
+| S17 | 300 epochs / patience 30 | Official patience 10 stopped still-improving runs | 0.940 | 550,150 |
+| R2 | Head size 256 → 32 (Occam) | Statistically tied, 6× fewer parameters | 0.941 | 88,710 |
+| R3 | Waveform + STFT spectral tokens | FFT + logistic regression = 0.902 test: the class signal is spectral | 0.962 | 107,432 |
+| R3 | Random time-shift augmentation | Shift is label-preserving for a stationary spectral signal | **0.966** | 107,432 |
+
+![Search progress](results/figures/search/search_progress.png)
+
+Legitimacy controls already run ([`results/search/controls.json`](results/search/controls.json)):
+no train/test duplicates; 1-NN Euclidean `0.663` (close to the UCR-reported value);
+log-|FFT| + logistic regression `0.902`; value-histogram classifier `0.514` (chance).
+Pending: label-shuffle, determinism, and the pre-2024 `channels_first` page-version reproduction.
+
+### Resume / reproduce
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1
+```
+
+Finished runs are cached per `(config, seed)` in `results/*/runs/` (git-ignored), so the
+pipeline resumes where it stopped: FordA controls → 5-seed final test evaluation → Jena search → Jena final.
+
 ## Documentation
 
 See [`docs/README.md`](docs/README.md) for full engineering documentation:
 - [`docs/project_spec.md`](docs/project_spec.md)
 - [`docs/architecture.md`](docs/architecture.md)
 - [`docs/experiment_plan.md`](docs/experiment_plan.md)
+- [`docs/search_methodology.md`](docs/search_methodology.md)
+- [`docs/search_log.md`](docs/search_log.md)

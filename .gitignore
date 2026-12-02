@@ -26,3 +26,14 @@ CMPE*Project 2*.pdf
 Thumbs.db
 .vscode/
 .idea/
+
+# Internal development artifacts (regenerable; not part of the deliverable)
+# - console logs: per-epoch noise
+# - runs/: per-(config, seed) cache with full histories and predictions, rebuilt by
+#   re-running the search; the committed state.json / leaderboard / final tables and
+#   figures are the curated results
+results/search/logs/
+results/forecast_search/logs/
+results/search/runs/
+results/forecast_search/runs/
+.claude/
