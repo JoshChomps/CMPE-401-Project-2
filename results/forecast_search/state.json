@@ -1,0 +1,108 @@
+{
+  "incumbent": {
+    "features": "official7",
+    "clean_wv": false,
+    "time_features": false,
+    "past": 720,
+    "step": 6,
+    "future": 72,
+    "target": "absolute",
+    "cell": "lstm",
+    "units": 32,
+    "num_layers": 1,
+    "bidirectional": false,
+    "dropout": 0.0,
+    "dense_units": [],
+    "loss": "mse",
+    "learning_rate": 0.001,
+    "lr_schedule": "constant",
+    "batch_size": 256,
+    "max_epochs": 10,
+    "early_stopping_patience": 5,
+    "shuffle": false
+  },
+  "stages": [
+    {
+      "stage": "J01_clean_wv",
+      "question": "Interpolate the -9999 wind-speed sentinels?",
+      "theory": "All 18 sentinel rows fall in the validation period; uncleaned they become z-scores near -1e4 inside 6,000+ validation windows.",
+      "occam": false,
+      "incumbent_before": "04117684b1",
+      "winner": "04117684b1",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "04117684b1",
+          "label": "official baseline (leak-free protocol)",
+          "delta": {},
+          "params": 5153,
+          "screen_val_mae": 2.1701159477233887,
+          "seed_val_maes": [
+            2.1701159477233887,
+            2.1805503368377686,
+            2.17106556892395
+          ],
+          "mean_val_mae": 2.173910617828369,
+          "std_val_mae": 0.00576973539245726
+        },
+        {
+          "hash": "a40361269c",
+          "label": "clean_wv=True",
+          "delta": {
+            "clean_wv": true
+          },
+          "params": 5153,
+          "screen_val_mae": 2.166088342666626,
+          "seed_val_maes": [
+            2.166088342666626,
+            2.131000280380249,
+            2.1701369285583496
+          ],
+          "mean_val_mae": 2.1557418505350747,
+          "std_val_mae": 0.021522238085879747
+        }
+      ]
+    },
+    {
+      "stage": "J02_shuffle",
+      "question": "Shuffle training windows each epoch?",
+      "theory": "Consecutive windows overlap by 99%; unshuffled mini-batches are highly correlated and seasonally ordered, violating the i.i.d. assumption behind SGD.",
+      "occam": false,
+      "incumbent_before": "04117684b1",
+      "winner": "04117684b1",
+      "changed": false,
+      "candidates": [
+        {
+          "hash": "04117684b1",
+          "label": "official baseline (leak-free protocol)",
+          "delta": {},
+          "params": 5153,
+          "screen_val_mae": 2.1701159477233887,
+          "seed_val_maes": [
+            2.1701159477233887,
+            2.1805503368377686,
+            2.17106556892395
+          ],
+          "mean_val_mae": 2.173910617828369,
+          "std_val_mae": 0.00576973539245726
+        },
+        {
+          "hash": "c976973703",
+          "label": "shuffle=True",
+          "delta": {
+            "shuffle": true
+          },
+          "params": 5153,
+          "screen_val_mae": 2.179960250854492,
+          "seed_val_maes": [
+            2.179960250854492,
+            2.1371266841888428,
+            2.1678051948547363
+          ],
+          "mean_val_mae": 2.161630709966024,
+          "std_val_mae": 0.02207423398570974
+        }
+      ]
+    }
+  ]
+}

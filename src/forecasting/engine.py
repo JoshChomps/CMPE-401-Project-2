@@ -27,7 +27,7 @@ from keras import layers
 import numpy as np
 import pandas as pd
 
-from src.common.utils import DATA_DIR, RESULTS_DIR, get_environment_info, set_seed
+from src.common.utils import DATA_DIR, RESULTS_DIR, get_environment_info, set_seed, wait_for_resources
 
 RUNS_DIR = RESULTS_DIR / "forecast_search" / "runs"
 OFFICIAL_FEATURES = [
@@ -198,6 +198,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     if path.exists():
         return json.loads(path.read_text())
 
+    wait_for_resources()  # shared machine: never start training into memory pressure
     set_seed(seed)
     data = prepare(full)
     starts = {k: window_starts(b, full) for k, b in data["bounds"].items()}

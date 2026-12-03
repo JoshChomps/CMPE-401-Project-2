@@ -190,6 +190,15 @@ floor at evaluation. Whether an augmentation preserves the label depends on the 
 | Classical spectral baseline: log-\|FFT\| + logistic regression | 0.902 |
 | Permutation-invariant ceiling: value-histogram classifier | 0.514 (chance) |
 
+### Independent verification ([`docs/verification.md`](docs/verification.md))
+
+A second layer of checks re-implements everything with different code paths from the pipeline:
+[`scripts/verify_forda.py`](scripts/verify_forda.py) re-parses the raw data, recomputes all 45 test
+accuracies, means, votes and exact McNemar p-values from stored predictions, cross-checks every README
+number, and tests for **time-shifted window overlap** between TEST and TRAIN against a phase-randomized
+surrogate null (**19/19 checks pass**). [`scripts/reimpl_torch.py`](scripts/reimpl_torch.py) rebuilds the
+final model in pure PyTorch (same 107,432 parameters) to confirm the headline accuracy without Keras.
+
 ---
 
 ## Task 3 — Benchmark Summary (FordA test accuracy)

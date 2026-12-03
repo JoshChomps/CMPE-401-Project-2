@@ -73,6 +73,61 @@ def measure_inference_latency_ms(
     return elapsed_ms / (runs * batch_size)
 
 
+def memory_status() -> dict[str, float] | None:
+    """Physical RAM and commit charge (Windows, via GlobalMemoryStatusEx); None elsewhere."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [
+            ("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+            ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+        ]
+
+    st = MEMORYSTATUSEX()
+    st.dwLength = ctypes.sizeof(st)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+        return None
+    gb = 1024**3
+    return {
+        "avail_ram_gb": st.ullAvailPhys / gb,
+        "commit_frac": 1 - st.ullAvailPageFile / st.ullTotalPageFile,
+    }
+
+
+_PRIORITY_LOWERED = False
+
+
+def wait_for_resources(min_avail_ram_gb: float = 2.0, max_commit_frac: float = 0.90,
+                       poll_s: int = 60) -> None:
+    """Shared-machine guard, called before every training run.
+
+    Lowers this process to below-normal priority (once) so other users' jobs win
+    CPU contention, then blocks while free RAM or the commit charge is too tight.
+    """
+    global _PRIORITY_LOWERED
+    if os.name == "nt" and not _PRIORITY_LOWERED:
+        import ctypes
+
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        _PRIORITY_LOWERED = True
+    waited = 0
+    while True:
+        st = memory_status()
+        if st is None or (st["avail_ram_gb"] >= min_avail_ram_gb and st["commit_frac"] <= max_commit_frac):
+            if waited:
+                print(f"[guard] resources OK after {waited}s: {st}", flush=True)
+            return
+        if waited % 600 == 0:
+            print(f"[guard] waiting: avail RAM {st['avail_ram_gb']:.1f} GB, commit {st['commit_frac']:.0%}", flush=True)
+        time.sleep(poll_s)
+        waited += poll_s
+
+
 def save_json(payload: dict[str, Any], path: Path) -> None:
     """Write ``payload`` as formatted JSON, creating parent directories if needed."""
     path.parent.mkdir(parents=True, exist_ok=True)

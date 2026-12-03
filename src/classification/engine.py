@@ -31,7 +31,13 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, roc_auc_
 import torch
 
 from src.classification.baseline import load_forda
-from src.common.utils import RESULTS_DIR, get_environment_info, measure_inference_latency_ms, set_seed
+from src.common.utils import (
+    RESULTS_DIR,
+    get_environment_info,
+    measure_inference_latency_ms,
+    set_seed,
+    wait_for_resources,
+)
 
 torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
@@ -265,6 +271,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     if cached is not None:
         return cached
 
+    wait_for_resources()  # shared machine: never start training into memory pressure
     set_seed(seed)
     x_train, y_train, x_test, y_test, n_classes = load_forda(seed=seed)
     split_at = int(math.floor(len(x_train) * 0.8))  # == keras validation_split=0.2
