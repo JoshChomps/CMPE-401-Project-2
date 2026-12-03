@@ -63,6 +63,21 @@ spectrum of the same frame and projects both to `d_model`: magnitude carries the
 frequency content; the waveform branch keeps phase/transient shape that the
 magnitude spectrum discards.
 
+### Pre-registered final-model rule (written 2026-12-02, committed before any ablation result)
+
+The decision audit ([`decision_audit.md`](decision_audit.md)) shows that four adopted changes
+(1 block, `d_model` 128, 300/30 training budget, time-shift augmentation) won by less than the
+seed noise (paired-t p = 0.18–0.40). Greedy adoption with a small `MIN_GAIN` can keep noise winners,
+so the final model is settled by a **leave-one-out ablation** of M8 under this rule, fixed in advance:
+
+1. For each adopted component C, train A_C = M8 with only C reverted, on seeds 42–46 (paired with M8).
+2. Δ_C = mean over seeds of val_acc(M8) − val_acc(A_C).
+3. If Δ_C > 0 → **keep** C. If Δ_C ≤ 0 **and** A_C is simpler (fewer parameters or a smaller training
+   budget) → **revert** C (the same Occam principle as R2). If Δ_C ≤ 0 and A_C is not simpler → keep C.
+4. Apply all reversions together as M9 and train it on seeds 42–46. M9 becomes the final model if its
+   mean validation accuracy is ≥ M8's − 0.002 (`MIN_GAIN`); otherwise M8 stays final.
+5. Test accuracy is reported for every ablation but is **not** an input to steps 1–4.
+
 ## 3. Theory-driven hypotheses (with the data checks that back them)
 
 | # | Hypothesis | Evidence before training |
