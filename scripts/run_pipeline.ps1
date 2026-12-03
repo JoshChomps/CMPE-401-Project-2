@@ -12,7 +12,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only jena
 #   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only verify
-param([ValidateSet("all", "forda", "jena", "verify")][string]$Only = "all")
+#   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only ablation
+param([ValidateSet("all", "forda", "ablation", "verify", "jena")][string]$Only = "all")
 
 # "Continue": TensorFlow/Keras log to stderr, which Windows PowerShell 5.1 would turn
 # into terminating errors under "Stop" when redirected. Failures are caught via exit code.
@@ -62,6 +63,11 @@ if ($Only -in "all", "forda") {
     Invoke-Step "FordA legitimacy controls" @("-m", "src.classification.controls", "--page", "--model") $log
     Invoke-Step "FordA 5-seed final test evaluation" @("-m", "src.classification.final") $log
     Invoke-Step "FordA figures + search log" @("-m", "src.classification.report") $log
+}
+if ($Only -in "all", "forda", "ablation") {
+    $log = "results\search\logs\pipeline.log"
+    Invoke-Step "FordA decision audit" @("-m", "src.classification.decisions") $log
+    Invoke-Step "FordA leave-one-out ablation (pre-registered rule)" @("-m", "src.classification.ablation") $log
 }
 if ($Only -in "all", "verify") {
     $log = "results\search\logs\verify.log"

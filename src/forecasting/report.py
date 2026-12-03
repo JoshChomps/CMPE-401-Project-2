@@ -18,9 +18,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.stats import ttest_rel
 
 from src.classification.report import BLUE, INK, MUTED, ORANGE, style
+from src.common.stats import diebold_mariano
 from src.common.utils import FIGURES_DIR, RESULTS_DIR, ROOT_DIR
 from src.forecasting.engine import RUNS_DIR, describe
 
@@ -118,7 +118,9 @@ def final(state: dict, base: dict) -> None:
             "val_mae_mean": float(np.mean([r["val"]["mae_degC"] for r in recs])),
             "test_mae": [r["test"]["mae_degC"] for r in recs],
             "test_rmse": [r["test"]["rmse_degC"] for r in recs],
-            "paired_t_p_vs_prev": float(ttest_rel(prev_err, err).pvalue) if prev_err is not None else None,
+            # Diebold-Mariano with Newey-West variance: forecast errors 10 h apart are still
+            # autocorrelated, so a plain paired t-test would overstate significance.
+            "dm_p_vs_prev": diebold_mariano(prev_err, err)["p"] if prev_err is not None else None,
         }
         row["test_mae_mean"], row["test_mae_std"] = float(np.mean(row["test_mae"])), float(np.std(row["test_mae"], ddof=1))
         row["test_rmse_mean"] = float(np.mean(row["test_rmse"]))
@@ -127,10 +129,10 @@ def final(state: dict, base: dict) -> None:
         print(f"[final] {name}: test MAE {row['test_mae_mean']:.3f} ± {row['test_mae_std']:.3f}", flush=True)
 
     (SEARCH_DIR / "final.json").write_text(json.dumps({"milestones": rows, "baselines": base}, indent=2))
-    lines = ["| Milestone | Stage adopted | Params | Val MAE | Test MAE °C (5 seeds) | Test RMSE °C | paired-t p vs prev |",
+    lines = ["| Milestone | Stage adopted | Params | Val MAE | Test MAE °C (5 seeds) | Test RMSE °C | Diebold-Mariano p vs prev |",
              "| :--- | :--- | ---: | ---: | ---: | ---: | ---: |"]
     for r in rows:
-        p = r["paired_t_p_vs_prev"]
+        p = r["dm_p_vs_prev"]
         lines.append(f"| {r['name']} | {r['why']} | {r['params']:,} | {r['val_mae_mean']:.3f} | "
                      f"{r['test_mae_mean']:.3f} ± {r['test_mae_std']:.3f} | {r['test_rmse_mean']:.3f} | "
                      f"{('%.2g' % p) if p is not None else '—'} |")

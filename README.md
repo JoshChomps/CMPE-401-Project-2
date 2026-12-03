@@ -146,7 +146,7 @@ every option tried, with per-seed numbers: [`docs/search_log.md`](docs/search_lo
 | M4 | `d_model` 32 → 128 | Wider token features | 550,150 | 0.937 | 0.941 ± 0.002 | 0.982 | 0.022 |
 | M5 | 300 epochs, patience 30 | Official patience 10 stopped still-improving runs | 550,150 | 0.941 | 0.944 ± 0.002 | 0.983 | 0.25 |
 | M6 | Head size 256 → 32 (Occam) | Statistically tied; 6× fewer parameters | 88,710 | 0.941 | 0.944 ± 0.003 | 0.983 | 0.79 |
-| M7 | **Waveform + STFT spectral tokens** | Class signal is spectral: log-\|FFT\| + logistic regression scores 0.902 | 107,432 | 0.962 | 0.962 ± 0.004 | 0.990 | 0.0095 |
+| M7 | **Waveform + STFT spectral tokens** | Class signal is spectral: log-\|FFT\| + logistic regression scores 0.903 on validation | 107,432 | 0.962 | 0.962 ± 0.004 | 0.990 | 0.0095 |
 | M8 | Random time-shift augmentation | Label-preserving for a stationary spectral signal | 107,432 | 0.966 | **0.968 ± 0.003** | **0.992** | 0.47 |
 
 McNemar tests compare seed-42 test predictions of consecutive milestones. The large, significant gains
@@ -249,7 +249,7 @@ We ran 27 controlled modifications on the FordA Transformer and adopted 8, takin
    width, depth, dropout and optimisers were statistical ties, and the final model is *smaller* than the
    intermediate ones.
 2. **Controls point to the right modification.** A one-line log-spectrum + logistic regression baseline scored
-   0.902, which said the class signal is spectral. Building that into the tokenizer produced the largest late gain,
+   0.903 on validation, which said the class signal is spectral. Building that into the tokenizer produced the largest late gain,
    and it explained why positional encodings hurt.
 3. **Rigor changes conclusions.** Single-seed differences of 1–2 points were usually noise (validation SE ≈ 1 pp),
    so we confirmed on 5 seeds and selected on validation only. A naive greedy search would also have mis-ordered

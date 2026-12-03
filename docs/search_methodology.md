@@ -84,7 +84,7 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
 | :--- | :--- | :--- |
 | H1 | The official model cannot learn: LN over 1 channel outputs the constant `β`, so the encoder computes `x + const`, and GAP of a z-normalized series is ≈ 0 for every sample. | Probe: LN output std `0.0` under both torch and TF backends; FordA per-series mean ≤ `1e-8`, std `0.999` (controls). |
 | H2 | Pointwise embedding alone is insufficient: without positions, self-attention + GAP is permutation-invariant, so the model can only use the **multiset of sample values**. | A logistic regression on 40-bin value histograms scores `0.514` test (chance). |
-| H3 | Class information is mostly spectral and shift-invariant, so local-context tokens (conv / patch) should work, positions should matter little, and time-shift augmentation should be label-preserving. | Log-|FFT| + logistic regression scores `0.902` test; 1-NN Euclidean (shape alignment) only `0.663`. |
+| H3 | Class information is mostly spectral and shift-invariant, so local-context tokens (conv / patch) should work, positions should matter little, and time-shift augmentation should be label-preserving. | Log-|FFT| + logistic regression scores `0.903` on validation (`0.902` test); 1-NN Euclidean (shape alignment) only `0.685` validation (`0.663` test). |
 | H4 | Patch tokens (stride s) cut the sequence from 500 to ~500/s tokens: attention cost falls by ~s², which allows wider and deeper models within the same budget. | `O(L²)` attention; measured sec/epoch in `efficiency.png`. |
 
 ## 4. Red-team checklist (legitimacy controls)
