@@ -36,6 +36,7 @@ from src.common.utils import (
     get_environment_info,
     measure_inference_latency_ms,
     set_seed,
+    ResourceGuard,
     wait_for_resources,
 )
 
@@ -308,6 +309,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     callbacks = [
         keras.callbacks.EarlyStopping(patience=full["early_stopping_patience"], restore_best_weights=True)
     ]
+    callbacks.append(ResourceGuard())  # yield to other jobs under memory pressure
     if full["lr_schedule"] == "plateau":
         callbacks.append(keras.callbacks.ReduceLROnPlateau(factor=0.5, patience=5, min_lr=1e-6))
 

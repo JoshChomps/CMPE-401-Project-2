@@ -27,7 +27,7 @@ from keras import layers
 import numpy as np
 import pandas as pd
 
-from src.common.utils import DATA_DIR, RESULTS_DIR, get_environment_info, set_seed, wait_for_resources
+from src.common.utils import DATA_DIR, RESULTS_DIR, get_environment_info, set_seed, ResourceGuard, wait_for_resources
 
 RUNS_DIR = RESULTS_DIR / "forecast_search" / "runs"
 OFFICIAL_FEATURES = [
@@ -212,6 +212,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     model.compile(optimizer=keras.optimizers.Adam(learning_rate=lr), loss=loss, metrics=["mae"])
 
     callbacks = [keras.callbacks.EarlyStopping(patience=full["early_stopping_patience"], restore_best_weights=True)]
+    callbacks.append(ResourceGuard())  # yield to other jobs under memory pressure
     if full["lr_schedule"] == "plateau":
         callbacks.append(keras.callbacks.ReduceLROnPlateau(factor=0.5, patience=2, min_lr=1e-5))
 

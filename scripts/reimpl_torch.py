@@ -23,7 +23,8 @@ from torch import nn
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src.common.utils import wait_for_resources  # noqa: E402  (scheduling only, not evaluation)
+from src.common.utils import (  # noqa: E402  (scheduling only, not evaluation)
+    CRITICAL_FREE_COMMIT_GB, YIELD_EXIT_CODE, memory_status, wait_for_resources)
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -84,6 +85,10 @@ def train_eval(seed: int, max_epochs=300, patience=30, bs=64, lr=1e-4) -> dict:
             opt.zero_grad()
             lossf(model(xtr[b]), ytr[b]).backward()
             opt.step()
+        st = memory_status()
+        if st and st["free_commit_gb"] < CRITICAL_FREE_COMMIT_GB:
+            print("[guard] critical memory mid-run: yielding", flush=True)
+            sys.exit(YIELD_EXIT_CODE)
         model.eval()
         with torch.no_grad():
             vl = lossf(model(xva), yva).item()

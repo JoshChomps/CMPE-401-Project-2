@@ -96,36 +96,65 @@ def memory_status() -> dict[str, float] | None:
     return {
         "avail_ram_gb": st.ullAvailPhys / gb,
         "commit_frac": 1 - st.ullAvailPageFile / st.ullTotalPageFile,
+        "free_commit_gb": st.ullAvailPageFile / gb,
     }
 
 
+# Shared-machine policy: our jobs must never be the reason another job runs out of memory.
+MIN_AVAIL_RAM_GB = 3.0  # to START a run
+MIN_FREE_COMMIT_GB = 8.0  # to START a run (our process needs ~4-6 GB of commit)
+CRITICAL_FREE_COMMIT_GB = 2.0  # DURING a run: abort and yield below this
+YIELD_EXIT_CODE = 75  # pipeline relaunches the step later; finished runs are cached
 _PRIORITY_LOWERED = False
 
 
-def wait_for_resources(min_avail_ram_gb: float = 2.0, max_commit_frac: float = 0.90,
-                       poll_s: int = 60) -> None:
-    """Shared-machine guard, called before every training run.
-
-    Lowers this process to below-normal priority (once) so other users' jobs win
-    CPU contention, then blocks while free RAM or the commit charge is too tight.
-    """
+def _lower_priority() -> None:
     global _PRIORITY_LOWERED
     if os.name == "nt" and not _PRIORITY_LOWERED:
         import ctypes
 
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
         _PRIORITY_LOWERED = True
+
+
+def resources_ok(st: dict | None) -> bool:
+    return st is None or (st["avail_ram_gb"] >= MIN_AVAIL_RAM_GB and st["free_commit_gb"] >= MIN_FREE_COMMIT_GB)
+
+
+def wait_for_resources(poll_s: int = 60) -> None:
+    """Gate called before every training run.
+
+    Lowers this process to below-normal priority. If memory is tight and the pipeline
+    set GUARD_EXIT=1, exit with YIELD_EXIT_CODE so this process releases ALL its memory
+    (a waiting process still holds its framework/CUDA footprint) and let the pipeline
+    retry; otherwise wait in place.
+    """
+    import sys
+
+    _lower_priority()
     waited = 0
-    while True:
-        st = memory_status()
-        if st is None or (st["avail_ram_gb"] >= min_avail_ram_gb and st["commit_frac"] <= max_commit_frac):
-            if waited:
-                print(f"[guard] resources OK after {waited}s: {st}", flush=True)
-            return
+    while not resources_ok(st := memory_status()):
+        if os.environ.get("GUARD_EXIT") == "1":
+            print(f"[guard] yielding (exit {YIELD_EXIT_CODE}): avail RAM {st['avail_ram_gb']:.1f} GB, "
+                  f"free commit {st['free_commit_gb']:.1f} GB", flush=True)
+            sys.exit(YIELD_EXIT_CODE)
         if waited % 600 == 0:
-            print(f"[guard] waiting: avail RAM {st['avail_ram_gb']:.1f} GB, commit {st['commit_frac']:.0%}", flush=True)
+            print(f"[guard] waiting: avail RAM {st['avail_ram_gb']:.1f} GB, free commit {st['free_commit_gb']:.1f} GB", flush=True)
         time.sleep(poll_s)
         waited += poll_s
+
+
+class ResourceGuard(keras.callbacks.Callback):
+    """Abort the current run (exit YIELD_EXIT_CODE) if free commit gets critically low."""
+
+    def on_epoch_end(self, epoch, logs=None):
+        import sys
+
+        st = memory_status()
+        if st and st["free_commit_gb"] < CRITICAL_FREE_COMMIT_GB:
+            print(f"[guard] critical memory mid-run (free commit {st['free_commit_gb']:.1f} GB): "
+                  f"aborting run and yielding", flush=True)
+            sys.exit(YIELD_EXIT_CODE)
 
 
 def save_json(payload: dict[str, Any], path: Path) -> None:

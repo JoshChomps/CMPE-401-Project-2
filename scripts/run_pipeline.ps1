@@ -1,9 +1,18 @@
-# Resume / reproduce the full Task 2 pipeline. Every finished (config, seed) run is
-# cached under results/*/runs/, so re-running skips completed work and continues.
+# Resume / reproduce the Task 2 pipeline on a SHARED machine.
+#
+# Every finished (config, seed) run is cached under results/*/runs/, so re-running skips
+# completed work. Shared-machine policy (see src/common/utils.py):
+#   * a cheap pre-launch gate waits for >= 3 GB available RAM and >= 8 GB free commit
+#     before starting Python at all (our process needs ~4-6 GB of commit);
+#   * Python runs at below-normal priority; if memory is tight when a run is about to
+#     start, or free commit drops below 2 GB mid-run, it EXITS with code 75 and releases
+#     everything, and this script retries later. Our jobs yield; they never push others
+#     into out-of-memory.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only jena
-param([ValidateSet("all", "forda", "jena")][string]$Only = "all")
+#   powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only verify
+param([ValidateSet("all", "forda", "jena", "verify")][string]$Only = "all")
 
 # "Continue": TensorFlow/Keras log to stderr, which Windows PowerShell 5.1 would turn
 # into terminating errors under "Stop" when redirected. Failures are caught via exit code.
@@ -11,15 +20,40 @@ $ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $env:KERAS_BACKEND = "torch"
 $env:PYTHONUNBUFFERED = "1"
+$env:GUARD_EXIT = "1"
 $py = ".venv\Scripts\python.exe"
-New-Item -ItemType Directory -Force results\search\logs, results\forecast_search\logs | Out-Null
+New-Item -ItemType Directory -Force results\search\logs, results\forecast_search\logs, results\verification | Out-Null
+
+function Wait-Resources {
+    $announced = $false
+    while ($true) {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $availGB = (Get-Counter '\Memory\Available MBytes').CounterSamples[0].CookedValue / 1024
+        $freeCommitGB = $os.FreeVirtualMemory / 1MB
+        if ($availGB -ge 3 -and $freeCommitGB -ge 8) { return }
+        if (-not $announced) {
+            Write-Host ("[pipeline] waiting for memory: available {0:N1} GB, free commit {1:N1} GB" -f $availGB, $freeCommitGB)
+            $announced = $true
+        }
+        Start-Sleep -Seconds 120
+    }
+}
 
 function Invoke-Step([string]$Name, [string[]]$PyArgs, [string]$Log) {
     Write-Host "[pipeline] $Name"
-    # cmd-level redirection keeps the log as the UTF-8 bytes Python writes
-    # (PowerShell 5.1's *>> would re-encode it as UTF-16).
-    cmd /c "`"$py`" $($PyArgs -join ' ') >> `"$Log`" 2>&1"
-    if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE); see $Log" }
+    while ($true) {
+        Wait-Resources
+        # cmd-level redirection keeps the log as the UTF-8 bytes Python writes
+        # (PowerShell 5.1's *>> would re-encode it as UTF-16).
+        cmd /c "`"$py`" $($PyArgs -join ' ') >> `"$Log`" 2>&1"
+        if ($LASTEXITCODE -eq 75) {
+            Write-Host "[pipeline] $Name yielded to other jobs (memory); retrying when memory frees"
+            Start-Sleep -Seconds 300
+            continue
+        }
+        if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE); see $Log" }
+        return
+    }
 }
 
 if ($Only -in "all", "forda") {
@@ -29,9 +63,14 @@ if ($Only -in "all", "forda") {
     Invoke-Step "FordA 5-seed final test evaluation" @("-m", "src.classification.final") $log
     Invoke-Step "FordA figures + search log" @("-m", "src.classification.report") $log
 }
+if ($Only -in "all", "verify") {
+    $log = "results\search\logs\verify.log"
+    Invoke-Step "Independent PyTorch reimplementation" @("-I", "scripts\reimpl_torch.py", "--seeds", "42", "43", "44") $log
+    Invoke-Step "Independent FordA checks" @("-I", "scripts\verify_forda.py") $log
+}
 if ($Only -in "all", "jena") {
     $log = "results\forecast_search\logs\pipeline.log"
-    Invoke-Step "Jena greedy search" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log"
+    Invoke-Step "Jena greedy search (rounds 1-2)" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log"
     Invoke-Step "Jena final evaluation + figures" @("-m", "src.forecasting.report", "--final") $log
 }
 Write-Host "[pipeline] done"

@@ -124,6 +124,29 @@ STAGES = [
         "theory": "Gradient noise vs. steps per epoch.",
         "options": [{"batch_size": b} for b in (128, 256, 512)],
     },
+    # Round 2: re-test early axes under the final configuration. J02 judged shuffling at
+    # the official constant LR 1e-3, where shuffled runs peaked at epoch 1-2 and then
+    # degraded (best epoch 1-2, early stop at 6-7): an LR-schedule x shuffle interaction
+    # a one-axis-at-a-time search cannot see.
+    {
+        "id": "JR2_shuffle",
+        "question": "Shuffle training windows, re-tested under the final schedule?",
+        "theory": "With LR decay, the faster convergence of shuffled (i.i.d.) mini-batches "
+        "should no longer be followed by divergence.",
+        "options": [{"shuffle": v} for v in (False, True)],
+    },
+    {
+        "id": "JR2_clean_wv",
+        "question": "Sentinel cleaning, re-tested?",
+        "theory": "J01 gained 0.018 degC (< 0.02 threshold); re-check under the final model.",
+        "options": [{"clean_wv": v} for v in (False, True)],
+    },
+    {
+        "id": "JR2_budget",
+        "question": "Training budget after the round-2 changes?",
+        "theory": "Shuffled training converges in fewer epochs; a longer schedule may help.",
+        "options": [{"max_epochs": e} for e in (30, 60)],
+    },
 ]
 
 
