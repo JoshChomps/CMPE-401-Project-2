@@ -32,10 +32,9 @@ variance, because consecutive forecast errors are autocorrelated.
 | Persistence (last observed T) | v2 | 4.544 | 5.833 | 4.246 | 5.460 | v1: 4.554 / 4.236 |
 | 24 h diurnal naive | v2 | 2.613 | 3.431 | 2.509 | 3.264 | T exactly 24 h before the target |
 | Ridge regression on the 120 × 7 window | v2 | 2.174 | 2.824 | **2.118** | 2.706 | sentinels cleaned; v1: 2.187 / 2.120 |
-| Official `LSTM(32)`, 10 epochs | **v1** | 2.174 | 2.789 | **2.072** | 2.620 | seeds 42–44 (2.070 / 2.067 / 2.078); **v2 re-run pending** |
+| Official `LSTM(32)`, 10 epochs | v2 | 2.142 | 2.761 | **2.043** | 2.593 | seeds 42–44 (2.059 / 2.019 / 2.050); v1: 2.174 / 2.072 |
 
-Moving the references from v1 to v2 changed them by ≤ 0.013 °C, as predicted. Under v1, the official LSTM
-beats ridge regression by only **0.05 °C** test MAE. Most of what it does is linear in the
+Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by 0.029 °C, more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the 0.029 °C shift is smaller than the spread between v2 seeds (0.040 °C: 2.019–2.059). Under protocol v2 the official LSTM beats ridge regression by only **0.075 °C** test MAE. Most of what it does is linear in the
 inputs, which the official example cannot reveal because it never compares against a linear model.
 
 ## 4. Search stages completed before stopping (protocol v1, archived; validation MAE, lower is better)

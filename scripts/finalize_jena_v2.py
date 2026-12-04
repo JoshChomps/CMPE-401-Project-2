@@ -59,7 +59,7 @@ edits = {
         ("Moving the references from v1 to v2 changed them by ≤ 0.013 °C, as predicted. Under v1, the official LSTM\n"
          "beats ridge regression by only **0.05 °C** test MAE.",
          f"Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by "
-         f"{abs(test_mae - 2.072):.3f} °C{', as predicted' if abs(test_mae - 2.072) <= 0.02 else ', more than the references (seed-level training noise)'}. {claim_doc}"),
+         f"{abs(test_mae - 2.072):.3f} °C{', as predicted' if abs(test_mae - 2.072) <= 0.02 else (', more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the shift is ' + ('within' if min(test) <= 2.072 <= max(test) or abs(test_mae - 2.072) <= (max(test) - min(test)) else 'larger than') + f' the v2 seed spread ({min(test):.3f}–{max(test):.3f})')}. {claim_doc}"),
     ],
     ROOT / "README.md": [
         ("- Under the leak-free protocol the official LSTM scores **2.07 °C** test MAE (3 seeds) against **2.12 °C** for\n"

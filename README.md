@@ -181,10 +181,10 @@ period only, and windows that never cross a boundary ([`docs/jena_audit.md`](doc
 
 - All 18 `-9999` wind-speed rows fall in the **validation** period. Uncleaned, they give a linear model a 33 °C
   validation RMSE.
-- Under the leak-free protocol the official LSTM scores **2.07 °C** test MAE (3 seeds) against **2.12 °C** for
-  ridge regression on the same windows: it barely beats a linear model, which the example never checks.
+- Under the leak-free protocol the official LSTM scores **2.04 °C** test MAE (3 seeds) against **2.12 °C**
+  for ridge regression on the same windows: it barely beats a linear model, which the example never checks.
 - The CSV's timestamps have 7 irregularities (gaps up to 74 h, two backward jumps), so 1.3% of row-offset windows
-  had the wrong horizon. Protocol v2 drops them; the references moved by ≤ 0.013 °C (the LSTM v2 re-run is pending).
+  had the wrong horizon. Protocol v2 drops them; the references moved by ≤ 0.013 °C and the LSTM by 0.029 °C.
 - Shuffling the training windows looked useless at the official constant learning rate: shuffled runs peaked at
   epoch 1–2 and then degraded. That is an interaction a one-axis search cannot see, so we flagged it for re-testing.
 
