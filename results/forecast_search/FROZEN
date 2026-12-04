@@ -1,9 +1,0 @@
-The Jena Climate search is intentionally frozen (2026-12-03).
-
-Task 2 requires improving ONE baseline; the FordA Transformer is that baseline. The Jena
-track is reported as a protocol audit of the official LSTM example (docs/jena_audit.md).
-
-Protocol v2 (2026-12-03) drops windows that span the CSV's timestamp irregularities and
-versions the run hash. The v1 search (stages J01-J02, partial J03) is archived in
-results/forecast_search/archive_v1/. To start a fresh v2 search, delete this file and run
-  powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only jena

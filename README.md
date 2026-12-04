@@ -154,7 +154,6 @@ floor at evaluation. Whether an augmentation preserves the label depends on the 
 | Determinism (same config and seed trained twice) | 100% identical test predictions |
 | 1-NN Euclidean on our data | 0.663 (UCR-reported ~0.665) |
 | Independent recomputation of all 45 test runs, means, votes, McNemar p and README numbers | 19/19 checks pass ([`docs/verification.md`](docs/verification.md)) |
-| Pure-PyTorch rebuild of M8 | built (identical 107,432 parameters); **not trained**, the run was stopped |
 
 ---
 
@@ -186,10 +185,10 @@ period only, and windows that never cross a boundary ([`docs/jena_audit.md`](doc
 - The CSV's timestamps have 7 irregularities (gaps up to 74 h, two backward jumps), so 1.3% of row-offset windows
   had the wrong horizon. Protocol v2 drops them; the references moved by ≤ 0.013 °C and the LSTM by 0.029 °C.
 - Shuffling the training windows looked useless at the official constant learning rate: shuffled runs peaked at
-  epoch 1–2 and then degraded. That is an interaction a one-axis search cannot see, so we flagged it for re-testing.
+  epoch 1–2 and then degraded. That is an interaction a one-axis search cannot see (exploratory, protocol v1).
 
-The Jena search was stopped deliberately after its first stages (Task 2 asks for one improved baseline); every run
-is cached, and `results/forecast_search/FROZEN` explains how to resume it.
+Task 2 asks for one improved baseline, so the Jena track ends at this audit. A short exploratory search under the
+first protocol version is archived in `results/forecast_search/archive_v1/` and summarized in the audit doc.
 
 ---
 

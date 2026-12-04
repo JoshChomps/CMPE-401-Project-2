@@ -33,15 +33,13 @@ signal) unless marked *test*.
 | Shared GPU/CPU with unrelated jobs | Timing noise | Parameter counts are the cost measure; seconds per epoch are indicative only |
 | TF32 matmul (search) vs FP32 (Task 1) | Tiny numeric differences | The engine reproduces the Task 1 baseline exactly (58 epochs, val 0.5160) |
 
-## 3. Jena Climate protocol choices (Track B)
+## 3. Jena Climate protocol choices (audit)
 
 | Choice | Why |
 | :--- | :--- |
 | Chronological 70/15/15 split with a test period | The official example has no test split; a random split would leak future weather into training |
 | Normalization from the training period only | Using later periods' statistics leaks information |
 | Target = temperature 13 h after the last observed input (official offset) | The official code labels row `s + past + future`; the last input row is `s + past − step`, i.e. 78 rows = 13 h. We keep the official definition and state it explicitly |
-| Validation MAE (°C) as the selection metric, MSE as the training loss | MAE is interpretable in °C; the loss is an axis of the search (J13) |
+| MAE and RMSE in °C, selection on validation MAE | The official example reports only normalized MSE (1.0 ≈ 8.6 °C); MAE in °C is interpretable, and the test split is read only for reporting |
 | Ridge regression as a required reference | A 7-variable linear model already reaches 2.12 °C test MAE, so beating persistence alone is not evidence of a useful LSTM |
-| Diebold–Mariano (Newey–West variance) for significance | Forecast errors are autocorrelated; a plain paired t-test overstates significance. On synthetic autocorrelated errors it gave p = 0.02 where the DM test gives p = 0.31 |
 | Drop windows that span a timestamp irregularity (protocol v2) | The CSV has 7 irregular steps; row-offset windows across them had wrong horizons (1.3% of windows, ≤ 0.013 °C MAE impact). v2 requires every step in a window to be 10 min and versions the run hash so v1 and v2 runs never mix |
-| Round-2 re-tests of shuffling and cleaning | J02 judged shuffling at the official constant LR, where shuffled runs peaked at epoch 1–2 and then degraded: an LR × shuffle interaction a one-axis search cannot see |

@@ -50,9 +50,9 @@ Empirical checks on the official scripts and datasets identified several subtle 
    - It uses only a train/validation split (`300,693` train rows / `119,858` val rows -> `118,352` validation windows) without an untouched chronological test split, trains with `shuffle=False` (Keras logs a warning ignoring `shuffle=True` on `tf.data.Dataset`), and omits trivial persistence / diurnal naive baselines.
    - In Task 1B (`5,153` params, `10` epochs), the baseline reached `val_mse_norm = 0.12099` (`RMSE = 3.004 °C`, `MAE = 2.356 °C`), outperforming the 13h persistence baseline (`RMSE = 5.664 °C`, `MAE = 4.394 °C`) and the 24h diurnal-naive baseline (`RMSE = 3.382 °C`, `MAE = 2.591 °C`), while still steadily decreasing at Epoch 10.
 
-5. **Jena Climate — Sentinel Location (Verified in Track B):**
+5. **Jena Climate — Sentinel Location (Verified in the Jena audit):**
    - All 18 `wv (m/s) = -9999` rows (rows `343,578`–`343,595`, 13 Jul 2015 09:10–12:00) lie in the official **validation** segment, so they never affect the training mean/std but appear inside every validation window that covers them as z-scores of about `-10⁴`.
-   - A ridge regression on uncleaned windows scores a validation RMSE of `33.3 °C` (MAE `4.96 °C`) because the linear map passes the outlier straight through; after linear interpolation of the sentinels it scores `2.19 °C` val / `2.12 °C` test MAE. All naive references in Track B use cleaned data.
+   - A ridge regression on uncleaned windows scores a validation RMSE of `33.3 °C` (MAE `4.96 °C`) because the linear map passes the outlier straight through; after linear interpolation of the sentinels it scores `2.17 °C` val / `2.12 °C` test MAE (protocol v2). All references in the Jena audit use cleaned data.
 
 ## 4. Why the Official FordA Transformer Cannot Learn — Factor Diagnostic
 

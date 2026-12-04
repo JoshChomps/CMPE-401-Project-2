@@ -1,8 +1,8 @@
 # Jena Climate LSTM — Protocol Audit
 
 Task 2 asks for one improved baseline; that is the FordA Transformer. For the Jena LSTM we audited the
-official example's evaluation protocol, rebuilt it leak-free, and ran the first stages of a search before
-stopping deliberately. Everything below is from cached runs; the search can be resumed (see the end).
+official example's evaluation protocol, rebuilt it leak-free, and measured the official model and simple
+references under it. The §3 table is reproduced by `python -m src.forecasting.report` (cached runs are reused).
 
 ## 1. Problems in the official protocol
 
@@ -22,8 +22,7 @@ period only; windows built inside each split so none crosses a boundary; **proto
 a window's first input row to its label row must be exactly 10 minutes, which drops the 1.3% of windows
 that span one of the 7 timestamp irregularities (3,960 train, 792 validation, 792 test windows). The
 protocol version is part of each run's hash, so v1 and v2 runs never mix; MAE and RMSE in °C; selection on
-validation MAE only; test reported. Significance between forecasters uses Diebold–Mariano with Newey–West
-variance, because consecutive forecast errors are autocorrelated.
+validation MAE only; test reported.
 
 ## 3. References and the official model under this protocol
 
@@ -37,31 +36,23 @@ variance, because consecutive forecast errors are autocorrelated.
 Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by 0.029 °C, more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the 0.029 °C shift is smaller than the spread between v2 seeds (0.040 °C: 2.019–2.059). Under protocol v2 the official LSTM beats ridge regression by only **0.075 °C** test MAE. Most of what it does is linear in the
 inputs, which the official example cannot reveal because it never compares against a linear model.
 
-## 4. Search stages completed before stopping (protocol v1, archived; validation MAE, lower is better)
+## 4. Exploratory search stages (protocol v1, archived; validation MAE, lower is better)
 
 | Stage | Option | Seeds | Val MAE | Decision / note |
 | :--- | :--- | :---: | :---: | :--- |
 | J01 clean sentinels | official (incumbent) | 42–44 | 2.174 | |
 | | `clean_wv=True` | 42–44 | 2.156 | gain 0.018 < 0.02 threshold → **kept official** (only 18 rows are affected) |
-| J02 shuffle windows | `shuffle=True` | 42–44 | 2.162 | gain 0.012 → **kept official**; but best epoch was 1–2 and runs stopped at epoch 6–7: at the official constant LR 1e-3, shuffled training converges fast and then degrades. That is an LR × shuffle interaction a one-axis search cannot see, so a round-2 re-test was scheduled |
+| J02 shuffle windows | `shuffle=True` | 42–44 | 2.162 | gain 0.012 → **kept official**; but best epoch was 1–2 and runs stopped at epoch 6–7: at the official constant LR 1e-3, shuffled training converges fast and then degrades. That is an LR × shuffle interaction a one-axis search cannot see; not re-tested |
 | J03 budget & schedule (partial) | 30 epochs, constant LR | 42–44 | 2.169 | early stopping fires at epoch 7–11 either way (seeds 43–44 reproduce the 10-epoch runs exactly: deterministic) |
 | | 30 epochs, ReduceLROnPlateau | 42–43 | 2.098 | test 1.993 / 1.966 |
 | | 30 epochs, cosine decay | 42 | 2.079 | test 1.981 |
 
-The partial J03 screen points to **learning-rate decay** as the largest lever found so far (about −0.08 °C
-validation MAE versus the official setup, test MAE about 1.97–1.99 °C). It was not confirmed on three seeds,
-so it is reported as a lead, not a result.
+The partial J03 screen points to **learning-rate decay** as the largest lever seen (about −0.08 °C
+validation MAE versus the official setup). It was screened on one or two seeds under protocol v1 only, so it
+is an observation, not a result.
 
-## 5. Status and how to resume
+## 5. Scope
 
-The search was stopped deliberately to keep the project focused on the required improvement task. Every
-v1 run is archived in `results/forecast_search/archive_v1/`. To start a fresh search under protocol v2,
-delete `results/forecast_search/FROZEN` and run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only jena
-```
-
-The remaining plan is stages J03–J15 (time features, residual "delta" target, all 14 features, lookback,
-GRU vs LSTM, width, stacking, bidirectionality, dropout, loss, learning rate, batch size), round-2 re-tests
-of shuffling and cleaning under the final schedule, and a 5-seed final evaluation with Diebold–Mariano tests.
+The Jena track stops at this audit: the assignment asks for one improved baseline, and the FordA Transformer
+is that baseline. The exploratory stages above were run before that decision and under protocol v1; their
+state, log and figure are archived in `results/forecast_search/archive_v1/`.

@@ -73,21 +73,10 @@ if ($Only -in "all", "forda", "ablation") {
 }
 if ($Only -in "all", "verify") {
     $log = "results\search\logs\verify.log"
-    Invoke-Step "Independent PyTorch reimplementation" @("-I", "scripts\reimpl_torch.py", "--seeds", "42", "43", "44") $log
     Invoke-Step "Independent FordA checks" @("-I", "scripts\verify_forda.py") $log 1 2
+    Invoke-Step "Data/training pipeline tests" @("-I", "scripts\test_data_pipeline.py") $log 3 8
 }
 if ($Only -in "all", "jena") {
-    if ((Test-Path "results\forecast_search\FROZEN") -and $Only -ne "jena") {
-        Write-Host "[pipeline] Jena track frozen (results\forecast_search\FROZEN); skipping"
-        Write-Host "[pipeline] done"
-        exit 0
-    }
-    if (Test-Path "results\forecast_search\FROZEN") {
-        Write-Host "[pipeline] Jena track frozen (results\forecast_search\FROZEN); delete that file to resume the search"
-        exit 0
-    }
-    $log = "results\forecast_search\logs\pipeline.log"
-    Invoke-Step "Jena greedy search (rounds 1-2)" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log" 3 8
-    Invoke-Step "Jena final evaluation + figures" @("-m", "src.forecasting.report", "--final") $log 3 8
+    Invoke-Step "Jena protocol audit: references + official LSTM (3 seeds)" @("-m", "src.forecasting.report") "results\forecast_search\logs\pipeline.log" 3 8
 }
 Write-Host "[pipeline] done"

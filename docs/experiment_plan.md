@@ -2,6 +2,11 @@
 
 This plan covers the required CMPE 401 tasks (Tasks 1–4) plus optional high-rigor verification experiments.
 
+> **Status (final).** This is the plan written before the experiments. Done: Phase 1; Phase 2 Track A (as a
+> 28-stage greedy search, see `search_methodology.md`; M2 positional encoding was tested and rejected); Phase 3
+> items 1, 3 and 4. Dropped as out of scope: Track B (Jena improvements; the Jena work became a protocol
+> audit, `jena_audit.md`) and Phase 3 item 2 (cross-architecture parity study).
+
 ## Phase 1: Baseline Reproduction (Task 1)
 
 1. **FordA Transformer Classification Baseline**

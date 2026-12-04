@@ -7,7 +7,7 @@ deliberately re-implements every check with different code paths.
 | Script | What it re-implements | Output |
 | :--- | :--- | :--- |
 | [`scripts/verify_forda.py`](../scripts/verify_forda.py) | Data parsing (pandas, not `np.loadtxt`), split, metrics, exact McNemar (`math.comb`, not scipy), README parsing, leakage statistics | [`results/verification/forda_checks.json`](../results/verification/forda_checks.json) |
-| [`scripts/reimpl_torch.py`](../scripts/reimpl_torch.py) | The final model (M8) in pure PyTorch: `torch.stft`, `nn.MultiheadAttention`, PyTorch default init, own training loop and early stopping, no Keras | built and parameter-checked; **not trained** (see §3) |
+| [`scripts/test_data_pipeline.py`](../scripts/test_data_pipeline.py) | Data loading, tokenization, augmentation and Jena windowing against small independent re-implementations | console (§3) |
 
 ## 1. Checks (`verify_forda.py`): 19 / 19 pass
 
@@ -49,14 +49,7 @@ its overlapping (non-wrapped) segment (max Pearson `0.973`, below the `0.99` cop
 leakage.** The high correlations come from the shared engine spectrum, not from copied windows. The lesson:
 a leakage statistic needs a null model that matches the signal's spectral structure.
 
-## 3. Pure-PyTorch reimplementation
-
-The reimplementation has **107,432 parameters, identical to the Keras model**, which is a structural
-equivalence check before any training.
-
-**Not trained.** The runs were queued behind the shared-machine memory gate and the work was stopped before they started, so this check is incomplete. Run it with `powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only verify`; results go to `results/verification/torch_reimpl.json`.
-
-## 4. Data and training pipeline tests (`scripts/test_data_pipeline.py`): 18 / 18 pass
+## 3. Data and training pipeline tests (`scripts/test_data_pipeline.py`): 18 / 18 pass
 
 Targeted tests compare the real pipeline with small independent re-implementations:
 
