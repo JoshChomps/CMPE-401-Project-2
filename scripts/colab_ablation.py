@@ -5,18 +5,18 @@
 # Use: Runtime -> Change runtime type -> GPU (L4 preferred: same architecture as the local
 # RTX 4060; T4 is fine). Paste this whole file into ONE Colab cell and run it.
 #
-# Drive folder: MyDrive/CMPE401-P2-ablation/. Before the first run, put colab_bundle.zip (from the
+# Drive folder: MyDrive/CMPE-401-Project-2/. Before the first run, put colab_bundle.zip (from the
 # project folder) in it. The script reads the bundle from there every time (no upload prompt);
 # to update the code, replace the zip in that folder and run again.
 #
 # Crash-saving: every finished (config, seed) run is copied to Google Drive as soon as it ends
-# (MyDrive/CMPE401-P2-ablation/runs/). Re-running the cell after a crash or disconnect restores them
+# (MyDrive/CMPE-401-Project-2/runs/). Re-running the cell after a crash or disconnect restores them
 # and skips them, so at most the run in progress is lost (a few minutes). Runs are not resumed
 # mid-training on purpose: a checkpoint would not restore the dropout/augmentation random
 # stream, so the run would no longer be reproducible from its seed.
 #
 # Autostop: when every job has finished (or the script fails), the results are zipped to
-# MyDrive/CMPE401-P2-ablation/colab_runs_<SCRIPT_ID>.zip, Drive is flushed, and the runtime is released
+# MyDrive/CMPE-401-Project-2/colab_runs_<SCRIPT_ID>.zip, Drive is flushed, and the runtime is released
 # (no more GPU time used). Set AUTO_STOP = False to keep the runtime. Pressing stop yourself
 # saves everything but keeps the runtime.
 #
@@ -47,7 +47,7 @@ from pathlib import Path
 
 from google.colab import drive, runtime
 
-DRIVE = Path("/content/drive/MyDrive/CMPE401-P2-ablation")
+DRIVE = Path("/content/drive/MyDrive/CMPE-401-Project-2")
 PROJECT = Path("/content/p2")
 RUNS = PROJECT / "results/search/runs"
 
