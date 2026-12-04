@@ -55,3 +55,18 @@ The reimplementation has **107,432 parameters, identical to the Keras model**, w
 equivalence check before any training.
 
 **Not trained.** The runs were queued behind the shared-machine memory gate and the work was stopped before they started, so this check is incomplete. Run it with `powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only verify`; results go to `results/verification/torch_reimpl.json`.
+
+## 4. Data and training pipeline tests (`scripts/test_data_pipeline.py`): 18 / 18 pass
+
+Targeted tests compare the real pipeline with small independent re-implementations:
+
+| Test | Result |
+| :--- | :--- |
+| Permuted TRAIN rows keep their own labels (seeds 42, 46); TEST unpermuted; label map −1→0, 1→1 | pass |
+| No exact or near-duplicate series **inside** TRAIN (would leak between our train and validation splits) | pass (closest pair 9.82, median 31.6) |
+| STFT tokens equal a manual Hann-windowed log-\|rFFT\| of frames `[16i, 16i+32)` | pass (max diff 6e-6) |
+| Waveform patch tokens and STFT frames align (30 each) | pass |
+| Time shift is an exact per-sample circular roll and is off at inference; inference is deterministic | pass |
+| Keras `EarlyStopping(restore_best_weights=True)` restores the best epoch even when `max_epochs` is reached | verified in the Keras 3.15.1 source (`on_train_end`) |
+| Jena: train-period normalization, no window crosses a split, official offsets (label = row s + 792), 13 h horizon, delta target round-trips, sentinels removed, time features periodic | pass |
+| Jena: irregular timestamps | **known issue**: 7 irregular steps affect 1.3% of windows, ≤ 0.013 °C MAE impact ([`jena_audit.md`](jena_audit.md)) |

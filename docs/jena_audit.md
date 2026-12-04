@@ -12,6 +12,7 @@ stopping deliberately. Everything below is from cached runs; the search can be r
 | Only normalized MSE reported | `1.0` normalized RMSE ≈ 8.6 °C | Hard to interpret physically |
 | Uncleaned `-9999` wind-speed sentinels | 18 rows, 13 Jul 2015 09:10–12:00, all in the **validation** period | Training statistics are clean, but validation windows carry z-scores near −10⁴; a ridge regression on uncleaned windows scores **33.3 °C** validation RMSE |
 | No linear reference | Only persistence/diurnal naive forecasts are compared | Cannot tell whether the LSTM learns more than a linear map |
+| Irregular timestamps (found by `scripts/test_data_pipeline.py`) | 7 irregular steps: 5 gaps (largest **74 h**, in the test period) and 2 **backward** jumps (a day recorded twice in 2010; 30 h in 2014). Windows are built by row offset, so 1.3% of windows per split span an irregularity; 78 test windows actually forecast 87 h ahead, and 390 training windows have a label *before* their last input | Measured impact on reported MAE ≤ 0.013 °C (persistence and ridge, all vs regular-only windows), far below every difference we interpret. Fix: keep only windows whose timestamps span exactly 132 h (`t[label] − t[s] = 792 × 10 min`). Not applied to the frozen search, to keep its cached runs consistent |
 | Horizon stated as "+12 h" | Label row is `s + past + future`, last input row `s + past − step` | The actual gap is 78 rows = **13 h** (we keep the official definition and state it) |
 
 ## 2. Leak-free protocol (`src/forecasting/engine.py`)
