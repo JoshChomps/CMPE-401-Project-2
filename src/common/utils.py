@@ -101,8 +101,10 @@ def memory_status() -> dict[str, float] | None:
 
 
 # Shared-machine policy: our jobs must never be the reason another job runs out of memory.
-MIN_AVAIL_RAM_GB = 3.0  # to START a run
-MIN_FREE_COMMIT_GB = 8.0  # to START a run (our process needs ~4-6 GB of commit)
+# Start thresholds = measured job footprint + ~3 GB headroom left for other users' jobs.
+# The pipeline sets them per step (FordA run peaks at ~2.8 GB commit / 1.5 GB RAM; Jena ~4.3 GB).
+MIN_AVAIL_RAM_GB = float(os.environ.get("GUARD_MIN_RAM_GB", 3.0))  # to START a run
+MIN_FREE_COMMIT_GB = float(os.environ.get("GUARD_MIN_COMMIT_GB", 8.0))  # to START a run
 CRITICAL_FREE_COMMIT_GB = 2.0  # DURING a run: abort and yield below this
 YIELD_EXIT_CODE = 75  # pipeline relaunches the step later; finished runs are cached
 _PRIORITY_LOWERED = False

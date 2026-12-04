@@ -2,8 +2,8 @@
 #
 # Every finished (config, seed) run is cached under results/*/runs/, so re-running skips
 # completed work. Shared-machine policy (see src/common/utils.py):
-#   * a cheap pre-launch gate waits for >= 3 GB available RAM and >= 8 GB free commit
-#     before starting Python at all (our process needs ~4-6 GB of commit);
+#   * a cheap pre-launch gate waits until available RAM and free commit cover the step's
+#     measured footprint plus ~3 GB headroom for other jobs (per-step thresholds below);
 #   * Python runs at below-normal priority; if memory is tight when a run is about to
 #     start, or free commit drops below 2 GB mid-run, it EXITS with code 75 and releases
 #     everything, and this script retries later. Our jobs yield; they never push others
@@ -25,13 +25,13 @@ $env:GUARD_EXIT = "1"
 $py = ".venv\Scripts\python.exe"
 New-Item -ItemType Directory -Force results\search\logs, results\forecast_search\logs, results\verification | Out-Null
 
-function Wait-Resources {
+function Wait-Resources([double]$MinRam, [double]$MinCommit) {
     $announced = $false
     while ($true) {
         $os = Get-CimInstance Win32_OperatingSystem
         $availGB = (Get-Counter '\Memory\Available MBytes').CounterSamples[0].CookedValue / 1024
         $freeCommitGB = $os.FreeVirtualMemory / 1MB
-        if ($availGB -ge 3 -and $freeCommitGB -ge 8) { return }
+        if ($availGB -ge $MinRam -and $freeCommitGB -ge $MinCommit) { return }
         if (-not $announced) {
             Write-Host ("[pipeline] waiting for memory: available {0:N1} GB, free commit {1:N1} GB" -f $availGB, $freeCommitGB)
             $announced = $true
@@ -40,10 +40,12 @@ function Wait-Resources {
     }
 }
 
-function Invoke-Step([string]$Name, [string[]]$PyArgs, [string]$Log) {
+function Invoke-Step([string]$Name, [string[]]$PyArgs, [string]$Log, [double]$MinRam = 2.5, [double]$MinCommit = 6) {
     Write-Host "[pipeline] $Name"
+    $env:GUARD_MIN_RAM_GB = "$MinRam"
+    $env:GUARD_MIN_COMMIT_GB = "$MinCommit"
     while ($true) {
-        Wait-Resources
+        Wait-Resources $MinRam $MinCommit
         # cmd-level redirection keeps the log as the UTF-8 bytes Python writes
         # (PowerShell 5.1's *>> would re-encode it as UTF-16).
         cmd /c "`"$py`" $($PyArgs -join ' ') >> `"$Log`" 2>&1"
@@ -72,11 +74,11 @@ if ($Only -in "all", "forda", "ablation") {
 if ($Only -in "all", "verify") {
     $log = "results\search\logs\verify.log"
     Invoke-Step "Independent PyTorch reimplementation" @("-I", "scripts\reimpl_torch.py", "--seeds", "42", "43", "44") $log
-    Invoke-Step "Independent FordA checks" @("-I", "scripts\verify_forda.py") $log
+    Invoke-Step "Independent FordA checks" @("-I", "scripts\verify_forda.py") $log 1 2
 }
 if ($Only -in "all", "jena") {
     $log = "results\forecast_search\logs\pipeline.log"
-    Invoke-Step "Jena greedy search (rounds 1-2)" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log"
-    Invoke-Step "Jena final evaluation + figures" @("-m", "src.forecasting.report", "--final") $log
+    Invoke-Step "Jena greedy search (rounds 1-2)" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log" 3 8
+    Invoke-Step "Jena final evaluation + figures" @("-m", "src.forecasting.report", "--final") $log 3 8
 }
 Write-Host "[pipeline] done"
