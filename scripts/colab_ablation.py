@@ -1,5 +1,5 @@
 # =====================================================================================
-# SCRIPT ID: P2-ABL-COLAB-01        (2026-12-04)
+# SCRIPT ID: P2-ABL-COLAB-02        (2026-12-04)
 # FordA leave-one-out ablation: the heavy rows, on Google Colab
 # =====================================================================================
 # Use: Runtime -> Change runtime type -> GPU (L4 preferred: same architecture as the local
@@ -22,7 +22,7 @@
 #
 # Bring back: download colab_runs_<SCRIPT_ID>.zip from that Drive folder into the project folder.
 # =====================================================================================
-SCRIPT_ID = "P2-ABL-COLAB-01"
+SCRIPT_ID = "P2-ABL-COLAB-02"
 AUTO_STOP = True
 
 # (row of src/classification/ablation.py, seeds). "full" = the final model M8 itself, run on
