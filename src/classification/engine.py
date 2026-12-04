@@ -366,7 +366,10 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     }
     path = run_path(full, seed)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record))
+    # Atomic: a crash mid-write must not leave a truncated file that later counts as cached.
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record))
+    os.replace(tmp, path)
     print(
         f"[run] {record['hash']} s{seed} {tag} | {record['label']} | params={record['params']:,} "
         f"ep={len(hist['loss'])} {train_time:.0f}s | val_acc={record['val']['acc']:.4f}",
