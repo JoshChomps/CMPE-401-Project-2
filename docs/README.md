@@ -10,3 +10,6 @@ Index of project documentation for the CMPE 401 Time Series Modelling Benchmark 
 - [Search Methodology & Red-Team Checklist](search_methodology.md) — Task 2 protocol: validation-only greedy coordinate search, multi-seed confirmation, Occam step, theory-driven hypotheses, and legitimacy controls.
 - [FordA Search Log](search_log.md) — Auto-generated stage-by-stage tables for every FordA Transformer modification tested.
 - [Independent Verification](verification.md) — Second-layer checks with independent code paths: data integrity, metric recomputation, README cross-check, shifted-overlap leakage test with surrogate null, pure-PyTorch reimplementation.
+- [Decision Audit](decision_audit.md) — Paired per-seed evidence behind every search decision (strong / moderate / weak).
+- [Design Decisions & Threats to Validity](design_decisions.md) — Every unusual-looking choice and protocol weakness, with its evidence.
+- [Jena Protocol Audit](jena_audit.md) — Problems in the official forecasting protocol, the leak-free rebuild, references, and the stages run before the search was stopped.

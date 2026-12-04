@@ -78,6 +78,8 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
    mean validation accuracy is ≥ M8's − 0.002 (`MIN_GAIN`); otherwise M8 stays final.
 5. Test accuracy is reported for every ablation but is **not** an input to steps 1–4.
 
+**Outcome (stopped for time).** Two rows completed: the STFT branch (Δ val +0.025, p = 0.011) and time shift (Δ val +0.004, p = 0.18) are both kept by step 3. Head size has 2/5 seeds; budget, `d_model`, depth and post-norm were not run. Step 4 was therefore not applied and M8 remains the final model. Table: [`results/search/ablation_table.md`](../results/search/ablation_table.md).
+
 ## 3. Theory-driven hypotheses (with the data checks that back them)
 
 | # | Hypothesis | Evidence before training |

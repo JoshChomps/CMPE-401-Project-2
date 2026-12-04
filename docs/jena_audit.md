@@ -1,0 +1,63 @@
+# Jena Climate LSTM — Protocol Audit
+
+Task 2 asks for one improved baseline; that is the FordA Transformer. For the Jena LSTM we audited the
+official example's evaluation protocol, rebuilt it leak-free, and ran the first stages of a search before
+stopping deliberately. Everything below is from cached runs; the search can be resumed (see the end).
+
+## 1. Problems in the official protocol
+
+| Issue | Evidence | Consequence |
+| :--- | :--- | :--- |
+| No test split | Data split 71.5% train / 28.5% validation; early stopping and reporting both use validation | Reported numbers are selection-biased |
+| Only normalized MSE reported | `1.0` normalized RMSE ≈ 8.6 °C | Hard to interpret physically |
+| Uncleaned `-9999` wind-speed sentinels | 18 rows, 13 Jul 2015 09:10–12:00, all in the **validation** period | Training statistics are clean, but validation windows carry z-scores near −10⁴; a ridge regression on uncleaned windows scores **33.3 °C** validation RMSE |
+| No linear reference | Only persistence/diurnal naive forecasts are compared | Cannot tell whether the LSTM learns more than a linear map |
+| Horizon stated as "+12 h" | Label row is `s + past + future`, last input row `s + past − step` | The actual gap is 78 rows = **13 h** (we keep the official definition and state it) |
+
+## 2. Leak-free protocol (`src/forecasting/engine.py`)
+
+Chronological 70 / 15 / 15 train / validation / test split; normalization statistics from the training
+period only; windows built inside each split so none crosses a boundary; MAE and RMSE in °C; selection on
+validation MAE only; test reported. Significance between forecasters uses Diebold–Mariano with Newey–West
+variance, because consecutive forecast errors are autocorrelated.
+
+## 3. References and the official model under this protocol
+
+| Forecaster | Val MAE (°C) | Val RMSE | **Test MAE (°C)** | Test RMSE | Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| Persistence (last observed T) | 4.554 | 5.843 | 4.236 | 5.448 | |
+| 24 h diurnal naive | 2.622 | 3.438 | 2.509 | 3.259 | T exactly 24 h before the target |
+| Ridge regression on the 120 × 7 window | 2.187 | 2.842 | **2.120** | 2.707 | sentinels cleaned |
+| Official `LSTM(32)`, 10 epochs | 2.174 | 2.789 | **2.072** | 2.620 | mean of seeds 42–44 (2.070 / 2.067 / 2.078) |
+
+The official LSTM beats ridge regression by only **0.05 °C** test MAE. Most of what it does is linear in the
+inputs, which the official example cannot reveal because it never compares against a linear model.
+
+## 4. Search stages completed before stopping (validation MAE, lower is better)
+
+| Stage | Option | Seeds | Val MAE | Decision / note |
+| :--- | :--- | :---: | :---: | :--- |
+| J01 clean sentinels | official (incumbent) | 42–44 | 2.174 | |
+| | `clean_wv=True` | 42–44 | 2.156 | gain 0.018 < 0.02 threshold → **kept official** (only 18 rows are affected) |
+| J02 shuffle windows | `shuffle=True` | 42–44 | 2.162 | gain 0.012 → **kept official**; but best epoch was 1–2 and runs stopped at epoch 6–7: at the official constant LR 1e-3, shuffled training converges fast and then degrades. That is an LR × shuffle interaction a one-axis search cannot see, so a round-2 re-test was scheduled |
+| J03 budget & schedule (partial) | 30 epochs, constant LR | 42–44 | 2.169 | early stopping fires at epoch 7–11 either way (seeds 43–44 reproduce the 10-epoch runs exactly: deterministic) |
+| | 30 epochs, ReduceLROnPlateau | 42–43 | 2.098 | test 1.993 / 1.966 |
+| | 30 epochs, cosine decay | 42 | 2.079 | test 1.981 |
+
+The partial J03 screen points to **learning-rate decay** as the largest lever found so far (about −0.08 °C
+validation MAE versus the official setup, test MAE about 1.97–1.99 °C). It was not confirmed on three seeds,
+so it is reported as a lead, not a result.
+
+## 5. Status and how to resume
+
+The search was stopped deliberately to keep the project focused on the required improvement task. Every
+finished run is cached in `results/forecast_search/runs/` (git-ignored). To resume, delete
+`results/forecast_search/FROZEN` and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only jena
+```
+
+The remaining plan is stages J03–J15 (time features, residual "delta" target, all 14 features, lookback,
+GRU vs LSTM, width, stacking, bidirectionality, dropout, loss, learning rate, batch size), round-2 re-tests
+of shuffling and cleaning under the final schedule, and a 5-seed final evaluation with Diebold–Mariano tests.

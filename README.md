@@ -2,138 +2,94 @@
 
 **CMPE 401 — Instructor-defined Project 2**
 
-A structured, reproducible benchmark of two official Keras time-series examples:
-1. **Time-series classification (Transformer encoder)** on the **FordA** automotive engine-noise dataset.
-2. **Time-series forecasting (LSTM)** on the **Jena Climate** weather dataset.
+We reproduce two official Keras time-series examples, diagnose why they behave as they do, and improve one
+of them under a controlled, validation-only protocol:
+1. **Classification (Transformer encoder)** on the **FordA** engine-noise dataset: the improvement task.
+2. **Forecasting (LSTM)** on the **Jena Climate** weather dataset: reproduced and audited.
 
-**Headline result (Task 2, FordA Transformer).** The official example does not learn in current
-Keras (test accuracy `0.516` = majority class). A validation-only, multi-seed search over 27 controlled
-modifications produced a 107k-parameter Transformer with **test accuracy `0.968 ± 0.003`** (5 seeds;
-`0.973` as a 5-seed vote), above the classical log-spectrum baseline (`0.902`) and in the range of
-published FordA results. Every decision was made on validation data only, and label-shuffle,
-leakage and determinism controls all pass.
+**Headline.** The official FordA Transformer does not learn in current Keras (test accuracy `0.516`, the
+majority class). Three diagnosed fixes, plus five smaller tuning steps, give a 107k-parameter Transformer with
+**test accuracy `0.968 ± 0.003`** (5 seeds; `0.973` as a 5-seed vote). That is above a classical log-spectrum
+baseline (`0.902`) and in the range of published FordA results. All selection used validation data only, and
+leakage, label-shuffle, determinism and independent-recomputation checks all pass.
 
-## Repository Layout
-
-```text
-.
-├── docs/                          # Spec, architecture & diagnostics, methodology, search logs
-├── reference/keras_official/      # Official Keras example scripts and notebooks
-├── results/
-│   ├── figures/                   # Task 1 figures; search/ (FordA) and forecast_search/ (Jena)
-│   ├── metrics/                   # Task 1 baseline metrics (JSON)
-│   ├── search/                    # FordA search: state.json, leaderboard, controls, final table
-│   └── forecast_search/           # Jena search: baselines, state, final table
-├── scripts/
-│   ├── fetch_resources.py         # Idempotent downloader for official scripts & datasets
-│   └── run_pipeline.ps1           # Resumable Task 2 pipeline (search -> controls -> final)
-├── src/
-│   ├── common/                    # Seeding, timing, plotting, generic greedy search
-│   ├── classification/            # FordA: baseline, engine, search, controls, final, report
-│   └── forecasting/               # Jena: baseline, engine, search, report/final
-├── pyproject.toml
-└── README.md
-```
-
-## Quickstart Setup
-
-### 1. Environment (Python 3.12 + GPU via PyTorch Keras backend)
+## Reproduce
 
 ```powershell
 uv venv --python 3.12
 uv pip install --link-mode=copy --python .venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cu126
-uv pip install --link-mode=copy --python .venv/Scripts/python.exe keras tensorflow numpy pandas matplotlib seaborn scikit-learn scipy ipykernel nbformat
+uv pip install --link-mode=copy --python .venv/Scripts/python.exe keras tensorflow numpy pandas matplotlib seaborn scikit-learn scipy
 ```
-
-Set `KERAS_BACKEND=torch` to run Keras 3 on the local CUDA GPU (tested on an NVIDIA GeForce RTX 4060
-Laptop GPU, `torch 2.14.1+cu126`, `keras 3.15.1`).
-
-### 2. Fetch official scripts & datasets
 
 ```powershell
 .venv/Scripts/python.exe scripts/fetch_resources.py
 ```
 
-### 3. Reproduce
-
 ```powershell
-.venv/Scripts/python.exe -m src.classification.baseline
+powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only forda
 ```
 
-```powershell
-.venv/Scripts/python.exe -m src.forecasting.baseline
-```
+Keras 3.15.1 on the PyTorch backend (`KERAS_BACKEND=torch`), RTX 4060 Laptop GPU. Task 1 baselines:
+`python -m src.classification.baseline` and `python -m src.forecasting.baseline`. The pipeline caches each
+`(config, seed)` run and yields to other jobs under memory pressure, so it can be stopped and resumed.
+Code: `src/classification/` (FordA), `src/forecasting/` (Jena), `src/common/`, `scripts/`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1
-```
+## Checklist
 
-The pipeline caches every finished `(config, seed)` run in `results/*/runs/` (git-ignored), so it
-resumes where it stopped: FordA search → controls → 5-seed final test evaluation → Jena search → Jena final.
-
-## Project Checklist
-
-- [x] Repository scaffold, reproducible resource fetcher, and CUDA environment verified
-- [x] **Task 1:** Reproduce both official Keras baselines (FordA Transformer & Jena Climate LSTM)
-- [x] **Task 2:** Controlled modifications to the FordA Transformer (27 stages, 8 adopted, 5-seed test evaluation)
-- [x] **Task 3:** Benchmark summary tables and figures (FordA)
-- [x] **Task 4:** Reflection answers
-- [ ] **Track B (extra):** Jena Climate LSTM search (engine, leak-free protocol and baselines done; search running)
+- [x] **Task 1:** both official examples reproduced, with diagnostics
+- [x] **Task 2:** FordA Transformer improved: 28 controlled stages (99 options), 8 changes adopted, 5-seed test evaluation
+- [x] **Task 3:** benchmark tables and figures
+- [x] **Task 4:** reflections
+- [x] Extra: legitimacy controls, independent recomputation, leakage test, decision audit, partial ablation, Jena protocol audit
 
 ---
 
 ## Task 1 — Baseline Reproduction
 
-### FordA Transformer (classification)
+### FordA Transformer
 
-| Variant | Params | Val Acc | Test Acc | Macro-F1 | ROC-AUC | Train Time | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| Official baseline (`src/classification/baseline.py`) | 29,258 | 0.5160 | 0.5159 | 0.3403 | 0.5000 | 1107.0 s (58 ep) | Predicts the majority class for all 1,320 test series |
+| Variant | Params | Val Acc | Test Acc | Macro-F1 | ROC-AUC | Train Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Official baseline | 29,258 | 0.5160 | 0.5159 | 0.3403 | 0.5000 | 1107 s (58 ep) |
 
-**Observation.** `LayerNormalization` is applied to tensors with a single channel, so `(x − mean)/std`
-is identically `0` (verified under both the torch and TensorFlow backends). Each encoder block therefore
-outputs `x + constant`, and global average pooling of a z-normalized series is ≈ 0 for every sample.
-The model cannot see its input. Details: [`docs/architecture.md`](docs/architecture.md) §3–4.
+**Why it fails.** `LayerNormalization` is applied to a single-channel tensor, so `(x − mean)/std` is
+identically `0` (checked under both the torch and TensorFlow backends). Each encoder block outputs `x + constant`,
+and average pooling of a z-normalized series is ≈ 0 for every sample, so the classifier predicts the majority class
+for all 1,320 test series. See [`docs/architecture.md`](docs/architecture.md) §3–4.
 
-**Why does keras.io report ~85%?** The page's results were produced by an earlier version that pooled with
-`data_format="channels_first"`, which averages the size-1 channel axis instead of time and hands the
-MLP head the whole raw series. We reproduced that version as a control:
+**Why keras.io shows ~85%.** An earlier version of the example pooled with `data_format="channels_first"`,
+averaging the size-1 channel axis instead of time, which hands the MLP head the raw series. Reproducing it:
 
 | Control | Params | Test Acc |
 | :--- | ---: | :---: |
 | Page version (`channels_first` pooling) | 93,130 | 0.845 |
-| Same, with the Transformer encoder removed | 64,386 | **0.870** |
+| Same, Transformer encoder removed | 64,386 | **0.870** |
 
-The parameter count matches the page exactly, and removing the encoder *improves* accuracy: the
-published number measures the MLP head, not attention.
+The parameter count matches the page exactly, and removing the encoder *improves* accuracy: the published number
+measures the MLP head, not attention.
 
-- Figures: [`task1_forda_baseline_curves.png`](results/figures/task1_forda_baseline_curves.png), [`task1_forda_baseline_cm.png`](results/figures/task1_forda_baseline_cm.png) · Metrics: [`task1_forda_baseline.json`](results/metrics/task1_forda_baseline.json)
+### Jena Climate LSTM
 
-### Jena Climate LSTM (forecasting)
+| Variant | Params | Val MSE (norm) | Val RMSE (°C) | Val MAE (°C) | Persistence RMSE | 24 h Diurnal RMSE | Train Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Official baseline | 5,153 | 0.12099 | 3.004 | 2.356 | 5.664 | 3.382 | 426 s (10 ep) |
 
-| Variant | Params | Val MSE (norm) | Val RMSE (°C) | Val MAE (°C) | Persistence RMSE (°C) | 24h Diurnal RMSE (°C) | Train Time | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| Official baseline (`src/forecasting/baseline.py`) | 5,153 | 0.12099 | 3.004 | 2.356 | 5.664 | 3.382 | 426.4 s (10 ep) | `LSTM(32) → Dense(1)`, 120 h lookback, +12 h target; still improving at epoch 10 |
-
-**Observation.** The LSTM beats persistence and the 24 h diurnal naive forecast, but the example has no
-test split, reports only normalized MSE, and its validation period contains 18 wind-speed rows equal to
-`-9999` (all on 13 Jul 2015), which are never cleaned.
-
-- Figures: [`task1_jena_baseline_loss.png`](results/figures/task1_jena_baseline_loss.png), [`task1_jena_baseline_predictions.png`](results/figures/task1_jena_baseline_predictions.png) · Metrics: [`task1_jena_baseline.json`](results/metrics/task1_jena_baseline.json)
+It trains and beats naive forecasts, but has no test split, reports only normalized MSE, and its validation period
+contains 18 uncleaned `-9999` wind-speed rows (see the Jena audit below).
 
 ---
 
 ## Task 2 — Improving the FordA Transformer
 
-### Method
+**Method.** A validation-only greedy coordinate search ([`docs/search_methodology.md`](docs/search_methodology.md)):
+- each stage changes one design axis around the current best model;
+- options close to the best are re-run on 3–5 seeds, where each seed is a new initialization **and** a new
+  train/validation split;
+- a change is adopted only if its multi-seed mean beats the current model.
 
-A **validation-only greedy coordinate search**: each stage changes one design axis around the current
-best model; options near the best are re-run on 3–5 seeds (each seed is a new initialization *and* a new
-train/validation split); a change is adopted only if its multi-seed mean beats the incumbent. Three rounds:
-a full pass over 17 axes, a re-test of early axes under the repaired model plus an Occam parsimony step,
-and a round of spectral tokenizers motivated by our controls. The test set was never read by the search
-code. Full protocol and red-team checklist: [`docs/search_methodology.md`](docs/search_methodology.md);
-every option tried, with per-seed numbers: [`docs/search_log.md`](docs/search_log.md).
+There were three rounds: a pass over 17 axes; a re-test of 7 early axes under the repaired model, plus an Occam
+step; and spectral tokenizers motivated by the classical FFT control. The search code never reads test data.
+Every option and seed is listed in [`docs/search_log.md`](docs/search_log.md).
 
 ### Results (5 seeds per milestone, test set of 1,320 series)
 
@@ -149,55 +105,56 @@ every option tried, with per-seed numbers: [`docs/search_log.md`](docs/search_lo
 | M7 | **Waveform + STFT spectral tokens** | Class signal is spectral: log-\|FFT\| + logistic regression scores 0.903 on validation | 107,432 | 0.962 | 0.962 ± 0.004 | 0.990 | 0.0095 |
 | M8 | Random time-shift augmentation | Label-preserving for a stationary spectral signal | 107,432 | 0.966 | **0.968 ± 0.003** | **0.992** | 0.47 |
 
-McNemar tests compare seed-42 test predictions of consecutive milestones. The large, significant gains
-come from three changes: tokenization (M1), normalization layout (M2) and spectral tokens (M7). The
-others are individually small but were confirmed on validation across seeds. Validation and test
-accuracy agree closely at every milestone, so the 27-stage search shows no sign of overfitting the
-validation split.
-
 ![Final milestones](results/figures/search/final_milestones.png)
 
-![Search progress](results/figures/search/search_progress.png)
+**Which changes carry the result.** A paired per-seed audit of every decision
+([`docs/decision_audit.md`](docs/decision_audit.md)) separates them:
+- **Strong (p < 0.01):** patch tokens (M1), post-norm (M2) and spectral tokens (M7) carry the result.
+- **Weak (p = 0.18–0.40), within seed noise:** 1 block (M3), `d_model` 128 (M4), the longer budget (M5) and time
+  shift (M8) were adopted on these gains.
+- **Tie by design:** the Occam step (M6) took a statistically tied option at 6× fewer parameters.
 
-More figures: [per-stage sensitivity](results/figures/search/stage_sensitivity.png) ·
-[accuracy vs. size/cost](results/figures/search/efficiency.png) ·
-[final training curves](results/figures/search/final_curves.png) ·
-[final confusion matrix](results/figures/search/final_cm.png) ·
-tables: [`final_table.md`](results/search/final_table.md), [`leaderboard.csv`](results/search/leaderboard.csv)
+Validation and test agree at every milestone, so the search did not overfit its validation splits.
 
-**Final model (M8):** input `(500, 1)` → time-shift augmentation (training only) → per frame (32 samples,
-stride 16, 30 frames): linear waveform patch embedding ‖ layer-normalized log-magnitude STFT → `Dense(128)`
-→ 1 post-norm encoder block (4 heads × key_dim 32, `ff_dim=4`, dropout 0.25) → global average pooling →
-`Dense(128, relu)` → `Dense(2, softmax)`; Adam 1e-4, batch 64, up to 300 epochs with early stopping (patience 30).
+**Leave-one-out ablation (partial).** To settle the weak adoptions, we pre-registered a rule (committed before any
+result) and began removing each component from M8 on 5 paired seeds. The ablation was stopped for time; these
+rows are complete or partial:
 
-### What did *not* help (validation, multi-seed)
+| Removed from M8 | Seeds | Val acc without | Δ val (M8 − ablated) | Δ test (reported only) |
+| :--- | :---: | :---: | :--- | :--- |
+| STFT spectral branch | 5/5 | 0.940 | **+0.025 ± 0.006** (p = 0.011) | +0.027 ± 0.002 (p = 0.0001) |
+| Time-shift augmentation | 5/5 | 0.962 | +0.004 ± 0.002 (p = 0.18) | +0.006 ± 0.003 (p = 0.10) |
+| Head size 32 (→ 256) | 2/5 | 0.963 | +0.005 (partial) | +0.004 (partial) |
 
-Positional encodings (sinusoidal and learned both hurt: the class signal is shift-invariant), more heads,
-wider feed-forward blocks, depth > 1, max/mixed pooling, dropout, learning rates 3e-4 and 1e-3, LR schedules,
-AdamW, batch size, label smoothing, CNN stems (no better at 1.5–2× the parameters), and amplitude
-scale/jitter augmentation. With spectral tokens, jitter **collapsed** training to chance: white noise lifts the
-floor of low-energy frequency bins, the log compresses that into a large shift, and the model never sees that
+The spectral branch is confirmed as essential, and time shift helps slightly. The remaining rows (budget, `d_model`,
+depth, post-norm) were not run, so the rule's final step (a simplified M9) was **not applied** and M8 stays the
+reported model. Post-norm needs no ablation: removing it reverts to the failure mode (0.62 → 0.93 in S03).
+
+**Final model (M8):** input `(500, 1)` → time-shift augmentation (training only) → per frame (32 samples, stride
+16, 30 frames): linear waveform patch embedding ‖ layer-normalized log-magnitude STFT → `Dense(128)` → 1 post-norm
+encoder block (4 heads × key_dim 32, `ff_dim = 4`, dropout 0.25) → global average pooling → `Dense(128, relu)` →
+`Dense(2, softmax)`; Adam 1e-4, batch 64, ≤ 300 epochs, early stopping (patience 30). Choices that look unusual
+(`ff_dim = 4`, no positional encoding, 4 unused samples per series) are justified in
+[`docs/design_decisions.md`](docs/design_decisions.md).
+
+**What did not help.** Positional encodings (both kinds hurt: the class signal is shift-invariant), more heads,
+wider feed-forward blocks, depth > 1, max pooling, dropout, other learning rates and schedules, AdamW, batch size,
+label smoothing, CNN stems, and scale/jitter augmentation. With spectral tokens, jitter **collapsed** training to
+chance: added noise lifts the floor of quiet frequency bins, the log magnifies it, and the model never sees that
 floor at evaluation. Whether an augmentation preserves the label depends on the representation.
 
-### Legitimacy controls ([`results/search/controls.json`](results/search/controls.json))
+### Verification
 
 | Check | Result |
 | :--- | :--- |
-| Train/test leakage (nearest-neighbour scan) | 0 exact, 0 near duplicates |
-| Label shuffle (final model trained on permuted labels) | val 0.481 / test 0.488 (chance) |
+| Engine re-runs the official baseline | identical: 58 epochs, val 0.5160 |
+| Train/test leakage: exact and near duplicates | 0 / 0 |
+| Leakage: time-shifted window overlap vs a phase-randomized surrogate null | indistinguishable (p99 0.922 vs 0.919): none |
+| Label shuffle (final model, permuted labels) | test 0.488 (chance) |
 | Determinism (same config and seed trained twice) | 100% identical test predictions |
-| Data pipeline sanity: 1-NN Euclidean | 0.663 (in line with the UCR-reported ~0.665) |
-| Classical spectral baseline: log-\|FFT\| + logistic regression | 0.902 |
-| Permutation-invariant ceiling: value-histogram classifier | 0.514 (chance) |
-
-### Independent verification ([`docs/verification.md`](docs/verification.md))
-
-A second layer of checks re-implements everything with different code paths from the pipeline:
-[`scripts/verify_forda.py`](scripts/verify_forda.py) re-parses the raw data, recomputes all 45 test
-accuracies, means, votes and exact McNemar p-values from stored predictions, cross-checks every README
-number, and tests for **time-shifted window overlap** between TEST and TRAIN against a phase-randomized
-surrogate null (**19/19 checks pass**). [`scripts/reimpl_torch.py`](scripts/reimpl_torch.py) rebuilds the
-final model in pure PyTorch (same 107,432 parameters) to confirm the headline accuracy without Keras.
+| 1-NN Euclidean on our data | 0.663 (UCR-reported ~0.665) |
+| Independent recomputation of all 45 test runs, means, votes, McNemar p and README numbers | 19/19 checks pass ([`docs/verification.md`](docs/verification.md)) |
+| Pure-PyTorch rebuild of M8 | built (identical 107,432 parameters); **not trained**, the run was stopped |
 
 ---
 
@@ -208,61 +165,65 @@ final model in pure PyTorch (same 107,432 parameters) to confirm the headline ac
 | Official Keras Transformer (current) | 29,258 | 0.516 | ours, 5 seeds |
 | 1-NN Euclidean | — | 0.663 | ours |
 | keras.io page version (`channels_first` pooling) | 93,130 | 0.845 | ours, seed 42 |
-| Page version with encoder removed (MLP on raw series) | 64,386 | 0.870 | ours, seed 42 |
+| Page version, encoder removed (MLP on raw series) | 64,386 | 0.870 | ours, seed 42 |
 | Log-\|FFT\| + logistic regression | — | 0.902 | ours |
 | FCN / ResNet | — | 0.904 / 0.920 | Fawaz et al. 2019 (dl-4-tsc, 10 runs) |
 | InceptionTime / HIVE-COTE | — | 0.961 / 0.964 | published UCR results |
 | **Ours: spectral-token Transformer (M8)** | **107,432** | **0.968 ± 0.003** (vote 0.973) | ours, 5 seeds |
 
-Published numbers come from other protocols (e.g. training on all 3,601 TRAIN series, whereas we hold out
-20% for validation) and are context, not a controlled comparison.
+Published numbers come from other protocols (e.g. training on all 3,601 TRAIN series, where we hold out 20% for
+validation). They are context, not a controlled comparison.
 
-## Track B (extra) — Jena Climate LSTM
+## Jena Climate LSTM — Protocol Audit (extra)
 
-A second, leak-free search is in progress: chronological 70/15/15 train/val/test split, normalization from
-the training period only, sentinel cleaning, and 15 stages (time features, window shuffling, residual
-"delta" target, schedules, lookback, GRU/LSTM, width, stacking, bidirectionality, loss). Naive references on
-the same test windows: persistence `4.24 °C`, 24 h diurnal `2.51 °C`, **ridge regression `2.12 °C` MAE**.
-A useful LSTM has to beat the linear model, which the official example never checks. Results will be
-added to `docs/search_log_jena.md` when the search completes.
+We rebuilt the forecasting pipeline leak-free: a chronological 70/15/15 split, normalization from the training
+period only, and windows that never cross a boundary ([`docs/jena_audit.md`](docs/jena_audit.md)). Findings:
+
+- All 18 `-9999` wind-speed rows fall in the **validation** period. Uncleaned, they give a linear model a 33 °C
+  validation RMSE.
+- Under the leak-free protocol the official LSTM scores **2.07 °C** test MAE (3 seeds) against **2.12 °C** for
+  ridge regression on the same windows: it barely beats a linear model, which the example never checks.
+- Shuffling the training windows looked useless at the official constant learning rate: shuffled runs peaked at
+  epoch 1–2 and then degraded. That is an interaction a one-axis search cannot see, so we flagged it for re-testing.
+
+The Jena search was stopped deliberately after its first stages (Task 2 asks for one improved baseline); every run
+is cached, and `results/forecast_search/FROZEN` explains how to resume it.
 
 ---
 
 ## Task 4 — Reflection
 
 **Which model did you find easier to understand, and why?**
-The LSTM. Its input (120 hourly steps × 7 weather variables) and output (temperature about 12–13 h later, in °C)
-map directly onto physical quantities, it has one recurrent layer and a linear head, and it behaves as expected
-out of the box: it trains and it beats naive forecasts. The Transformer looks simpler on paper (a short encoder
-block), but its behaviour depends on details that are easy to miss: which axis `LayerNormalization` normalizes,
-whether the residual stream is ever normalized, which axis is pooled, and what a token *is*. The official
-example's ~85% turned out to come from a pooling-axis quirk that bypassed the encoder entirely, and its current
-version cannot learn at all. Understanding the Transformer meant checking tensor shapes and running controls,
-not just reading the code.
+The LSTM. Its input (120 hourly steps × 7 weather variables) and output (temperature 13 h later, in °C) map directly
+onto physical quantities, it has one recurrent layer and a linear head, and it behaves as expected out of the box.
+The Transformer looks simpler on paper, but its behaviour hinges on details that are easy to miss: which axis
+`LayerNormalization` normalizes, whether the residual stream is ever normalized, which axis is pooled, and what a
+token *is*. The official example's ~85% came from a pooling-axis quirk that bypassed the encoder, and the current
+version cannot learn at all. Understanding it meant checking tensor shapes and running controls, not just reading code.
 
 **What improvement did you try, and what did you learn from it?**
-We ran 27 controlled modifications on the FordA Transformer and adopted 8, taking test accuracy from 0.516 to
-0.968 with 107k parameters. Three lessons stand out:
+We tested 28 controlled stages (99 options) on the FordA Transformer and adopted 8, taking test accuracy from 0.516
+to 0.968 with 107k parameters. Three lessons:
 
-1. **Representation and optimisation matter more than capacity.** The biggest gains came from what a token is
+1. **Representation and optimisation matter more than capacity.** The decisive gains came from what a token is
    (patches, then waveform + spectrum) and from normalizing the residual stream (post-norm: 0.61 → 0.94). Heads,
-   width, depth, dropout and optimisers were statistical ties, and the final model is *smaller* than the
-   intermediate ones.
-2. **Controls point to the right modification.** A one-line log-spectrum + logistic regression baseline scored
-   0.903 on validation, which said the class signal is spectral. Building that into the tokenizer produced the largest late gain,
-   and it explained why positional encodings hurt.
-3. **Rigor changes conclusions.** Single-seed differences of 1–2 points were usually noise (validation SE ≈ 1 pp),
-   so we confirmed on 5 seeds and selected on validation only. A naive greedy search would also have mis-ordered
-   the fixes: the tokenizer stage ran while the official norm layout still blocked training, so we re-tested it
-   in a second round.
+   width, depth, dropout and optimisers were statistical ties.
+2. **Controls point to the right modification.** A log-spectrum + logistic regression baseline scored 0.903 on
+   validation, which said the class signal is spectral. Building that into the tokenizer gave the largest late
+   gain, confirmed by the ablation, and it also explained why positional encodings hurt.
+3. **Rigour changes conclusions.** Single-seed differences of 1–2 points were usually noise, and a paired audit
+   showed four of our own adoptions were within seed noise. Selecting on validation only, confirming on several
+   seeds, and testing components by ablation are what separate real improvements from lucky ones.
 
 ---
 
 ## Documentation
 
-See [`docs/README.md`](docs/README.md):
-- [`docs/project_spec.md`](docs/project_spec.md): task breakdown
-- [`docs/architecture.md`](docs/architecture.md): classification vs. forecasting, verified diagnostics, factor diagnostic
-- [`docs/experiment_plan.md`](docs/experiment_plan.md): original plan
-- [`docs/search_methodology.md`](docs/search_methodology.md): Task 2 protocol and red-team checklist
-- [`docs/search_log.md`](docs/search_log.md): every FordA stage, option and seed
+[`docs/README.md`](docs/README.md) indexes everything:
+- [architecture & diagnostics](docs/architecture.md)
+- [search methodology & pre-registered rule](docs/search_methodology.md)
+- [decision audit](docs/decision_audit.md)
+- [design decisions & threats to validity](docs/design_decisions.md)
+- [verification](docs/verification.md)
+- [Jena audit](docs/jena_audit.md)
+- [full search log](docs/search_log.md)

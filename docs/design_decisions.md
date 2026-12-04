@@ -23,7 +23,7 @@ signal) unless marked *test*.
 
 | Threat | Status | Handling |
 | :--- | :--- | :--- |
-| **Noise winners**: greedy adoption with `MIN_GAIN = 0.002`, below the seed noise (sd ≈ 0.01) | Real: 4 adoptions had paired p = 0.18–0.40 ([decision audit](decision_audit.md)) | Settled by the leave-one-out ablation under a rule committed to git **before** any ablation result ([methodology](search_methodology.md), "Pre-registered final-model rule") |
+| **Noise winners**: greedy adoption with `MIN_GAIN = 0.002`, below the seed noise (sd ≈ 0.01) | Real: 4 adoptions had paired p = 0.18–0.40 ([decision audit](decision_audit.md)) | Partly settled: under a rule committed before any result, the ablation confirmed time shift (Δ > 0) and the STFT branch (p = 0.011); budget, `d_model` and depth remain weakly supported because the ablation was stopped before those rows ([table](../results/search/ablation_table.md)) |
 | Path dependence of greedy search | Real: S01 judged tokenizers while the official norm layout blocked training | Round 2 re-tested 7 early axes under the repaired model; S01's choice held |
 | Validation used for early stopping **and** selection | Makes validation scores optimistic | Test is never used for either; the final model's val (0.966) and test (0.968) agree, as they do at every milestone |
 | Test-set exposure | The classical controls (1-NN, FFT-LR) and the determinism control computed test numbers before the final evaluation | No model-selection code reads test. The R3 motivation was originally phrased with the FFT-LR **test** figure (0.902); its **validation** figure is 0.903, so the decision did not depend on test data |

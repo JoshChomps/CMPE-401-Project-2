@@ -7,7 +7,7 @@ deliberately re-implements every check with different code paths.
 | Script | What it re-implements | Output |
 | :--- | :--- | :--- |
 | [`scripts/verify_forda.py`](../scripts/verify_forda.py) | Data parsing (pandas, not `np.loadtxt`), split, metrics, exact McNemar (`math.comb`, not scipy), README parsing, leakage statistics | [`results/verification/forda_checks.json`](../results/verification/forda_checks.json) |
-| [`scripts/reimpl_torch.py`](../scripts/reimpl_torch.py) | The final model (M8) in pure PyTorch: `torch.stft`, `nn.MultiheadAttention`, PyTorch default init, own training loop and early stopping, no Keras | [`results/verification/torch_reimpl.json`](../results/verification/torch_reimpl.json) |
+| [`scripts/reimpl_torch.py`](../scripts/reimpl_torch.py) | The final model (M8) in pure PyTorch: `torch.stft`, `nn.MultiheadAttention`, PyTorch default init, own training loop and early stopping, no Keras | built and parameter-checked; **not trained** (see §3) |
 
 ## 1. Checks (`verify_forda.py`): 19 / 19 pass
 
@@ -52,6 +52,6 @@ a leakage statistic needs a null model that matches the signal's spectral struct
 ## 3. Pure-PyTorch reimplementation
 
 The reimplementation has **107,432 parameters, identical to the Keras model**, which is a structural
-equivalence check before any training. Results (same train/validation split per seed, test set of 1,320 series):
+equivalence check before any training.
 
-*Pending: see [`results/verification/torch_reimpl.json`](../results/verification/torch_reimpl.json).*
+**Not trained.** The runs were queued behind the shared-machine memory gate and the work was stopped before they started, so this check is incomplete. Run it with `powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only verify`; results go to `results/verification/torch_reimpl.json`.
