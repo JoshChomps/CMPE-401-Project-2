@@ -77,6 +77,15 @@ if ($Only -in "all", "verify") {
     Invoke-Step "Independent FordA checks" @("-I", "scripts\verify_forda.py") $log 1 2
 }
 if ($Only -in "all", "jena") {
+    if ((Test-Path "results\forecast_search\FROZEN") -and $Only -ne "jena") {
+        Write-Host "[pipeline] Jena track frozen (results\forecast_search\FROZEN); skipping"
+        Write-Host "[pipeline] done"
+        exit 0
+    }
+    if (Test-Path "results\forecast_search\FROZEN") {
+        Write-Host "[pipeline] Jena track frozen (results\forecast_search\FROZEN); delete that file to resume the search"
+        exit 0
+    }
     $log = "results\forecast_search\logs\pipeline.log"
     Invoke-Step "Jena greedy search (rounds 1-2)" @("-m", "src.forecasting.search") "results\forecast_search\logs\search.log" 3 8
     Invoke-Step "Jena final evaluation + figures" @("-m", "src.forecasting.report", "--final") $log 3 8
