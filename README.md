@@ -183,6 +183,8 @@ period only, and windows that never cross a boundary ([`docs/jena_audit.md`](doc
   validation RMSE.
 - Under the leak-free protocol the official LSTM scores **2.07 °C** test MAE (3 seeds) against **2.12 °C** for
   ridge regression on the same windows: it barely beats a linear model, which the example never checks.
+- The CSV's timestamps have 7 irregularities (gaps up to 74 h, two backward jumps), so 1.3% of row-offset windows
+  had the wrong horizon. Protocol v2 drops them; the references moved by ≤ 0.013 °C (the LSTM v2 re-run is pending).
 - Shuffling the training windows looked useless at the official constant learning rate: shuffled runs peaked at
   epoch 1–2 and then degraded. That is an interaction a one-axis search cannot see, so we flagged it for re-testing.
 

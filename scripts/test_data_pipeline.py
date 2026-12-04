@@ -85,16 +85,25 @@ df = _raw()
 ts = pd.to_datetime(df["Date Time"], format="%d.%m.%Y %H:%M:%S")
 gaps = ts.diff().dropna().dt.total_seconds()
 irregular = int((gaps != 600).sum())
-# KNOWN DATA ISSUE (docs/jena_audit.md): 7 irregular steps (5 gaps, 2 backward jumps). Row-offset windows that
-# span one have the wrong horizon. Measured impact <= 0.013 degC MAE; the check guards that it stays this small.
+# The CSV has 7 irregular timestamp steps (5 gaps up to 74 h, 2 backward jumps). Protocol v2 must
+# drop every window that spans one; verify independently from the raw timestamps.
 t_np = ts.to_numpy()
 cfg0 = dict(JB)
-span_ok = {k: ((t_np[label_index(window_starts(b, cfg0), cfg0)] - t_np[window_starts(b, cfg0)])
-               == np.timedelta64(792 * 10, "m")) for k, b in prepare(cfg0)["bounds"].items()}
-frac = {k: round(float(1 - v.mean()), 4) for k, v in span_ok.items()}
-check("Jena irregular timestamps: known issue, <= 1.5% of windows per split affected", irregular == 7 and max(frac.values()) <= 0.015,
-      f"{irregular} irregular steps (gaps >10 min {int((gaps > 600).sum())}, backward {int((gaps < 0).sum())}, max gap {gaps.max() / 3600:.1f} h); "
-      f"affected window fraction {frac}")
+d0 = prepare(cfg0)
+bad_steps = np.where(np.diff(t_np).astype("timedelta64[m]").astype(int) != 10)[0]  # transition k -> k+1
+spans, kept = {}, {}
+for split, (a_, b_) in d0["bounds"].items():
+    s_ = window_starts(d0, split, cfg0)
+    lab = label_index(s_, cfg0)
+    crosses = np.zeros(len(s_), bool)
+    for k in bad_steps:  # window rows s..lab include transition k->k+1 iff s <= k < lab
+        crosses |= (s_ <= k) & (k < lab)
+    spans[split] = int(crosses.sum())
+    kept[split] = (len(s_), int(b_ - a_ - 792))
+check("Jena v2: no window spans a timestamp irregularity (7 irregular steps in the CSV)",
+      len(bad_steps) == 7 and sum(spans.values()) == 0 and all((t_np[label_index(window_starts(d0, k, cfg0), cfg0)] - t_np[window_starts(d0, k, cfg0)])
+                                                                 .astype("timedelta64[m]").astype(int).tolist() == [7920] * len(window_starts(d0, k, cfg0)) for k in d0["bounds"]),
+      f"irregular steps {len(bad_steps)}; windows spanning one {spans}; kept/possible {kept}")
 
 cfg = dict(JB)
 d = prepare(cfg)
@@ -106,11 +115,11 @@ check("Jena normalization uses TRAIN-period statistics only",
       np.allclose(d["x"], ((raw - mu) / sd).astype(np.float32), atol=1e-4) and abs(d["x"][:tr_end].mean()) < 1e-3, "")
 ok = True
 for split, (a, b) in d["bounds"].items():
-    s = window_starts((a, b), cfg)
+    s = window_starts(d, split, cfg)
     ok &= s.min() >= a and label_index(s, cfg).max() < b
 check("Jena windows and labels never cross a split boundary", ok, str(d["bounds"]))
 
-s = window_starts(d["bounds"]["val"], cfg)[:7]
+s = window_starts(d, "val", cfg)[:7]
 xb, yb = WindowDataset(d, s, {**cfg, "batch_size": 7}, shuffle=False)[0]
 manual_x = np.stack([d["x"][k:k + 720:6] for k in s])
 manual_y = d["x"][s + 792, OFFICIAL_FEATURES.index("T (degC)")]

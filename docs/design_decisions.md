@@ -43,5 +43,5 @@ signal) unless marked *test*.
 | Validation MAE (°C) as the selection metric, MSE as the training loss | MAE is interpretable in °C; the loss is an axis of the search (J13) |
 | Ridge regression as a required reference | A 7-variable linear model already reaches 2.12 °C test MAE, so beating persistence alone is not evidence of a useful LSTM |
 | Diebold–Mariano (Newey–West variance) for significance | Forecast errors are autocorrelated; a plain paired t-test overstates significance. On synthetic autocorrelated errors it gave p = 0.02 where the DM test gives p = 0.31 |
-| Row-offset windows despite 7 timestamp irregularities | Matches the official pipeline; 1.3% of windows are affected and the measured MAE impact is ≤ 0.013 °C. The timestamp-aware fix is documented in [`jena_audit.md`](jena_audit.md) and should be applied if the search resumes |
+| Drop windows that span a timestamp irregularity (protocol v2) | The CSV has 7 irregular steps; row-offset windows across them had wrong horizons (1.3% of windows, ≤ 0.013 °C MAE impact). v2 requires every step in a window to be 10 min and versions the run hash so v1 and v2 runs never mix |
 | Round-2 re-tests of shuffling and cleaning | J02 judged shuffling at the official constant LR, where shuffled runs peaked at epoch 1–2 and then degraded: an LR × shuffle interaction a one-axis search cannot see |

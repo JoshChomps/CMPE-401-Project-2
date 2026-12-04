@@ -69,4 +69,4 @@ Targeted tests compare the real pipeline with small independent re-implementatio
 | Time shift is an exact per-sample circular roll and is off at inference; inference is deterministic | pass |
 | Keras `EarlyStopping(restore_best_weights=True)` restores the best epoch even when `max_epochs` is reached | verified in the Keras 3.15.1 source (`on_train_end`) |
 | Jena: train-period normalization, no window crosses a split, official offsets (label = row s + 792), 13 h horizon, delta target round-trips, sentinels removed, time features periodic | pass |
-| Jena: irregular timestamps | **known issue**: 7 irregular steps affect 1.3% of windows, ≤ 0.013 °C MAE impact ([`jena_audit.md`](jena_audit.md)) |
+| Jena: no window spans a timestamp irregularity (7 in the CSV) | pass after the protocol v2 fix: 0 spanning windows; every kept window covers exactly 132 h ([`jena_audit.md`](jena_audit.md)) |

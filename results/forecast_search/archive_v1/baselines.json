@@ -1,0 +1,30 @@
+{
+  "val": {
+    "persistence_13h": {
+      "mae_degC": 4.554003715515137,
+      "rmse_degC": 5.8434367179870605
+    },
+    "diurnal_24h": {
+      "mae_degC": 2.62203311920166,
+      "rmse_degC": 3.4382195472717285
+    },
+    "ridge_linear": {
+      "mae_degC": 2.1867291927337646,
+      "rmse_degC": 2.8424935340881348
+    }
+  },
+  "test": {
+    "persistence_13h": {
+      "mae_degC": 4.235750675201416,
+      "rmse_degC": 5.448232173919678
+    },
+    "diurnal_24h": {
+      "mae_degC": 2.5086541175842285,
+      "rmse_degC": 3.259265661239624
+    },
+    "ridge_linear": {
+      "mae_degC": 2.120157480239868,
+      "rmse_degC": 2.706698417663574
+    }
+  }
+}

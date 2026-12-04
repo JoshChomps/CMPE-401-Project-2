@@ -5,6 +5,9 @@ Protocol (identical for every run, deliberately stricter than the official examp
     no test split);
   * normalization statistics from the TRAIN segment only (after optional cleaning);
   * windows never cross a split boundary (each split builds windows from its own rows);
+  * protocol v2: windows never span a timestamp irregularity. The CSV has 7 non-10-minute
+    steps (5 gaps up to 74 h, 2 backward jumps); row-offset windows across one have the
+    wrong horizon, so every step from the first input row to the label row must be 10 min;
   * target = temperature at row s + past + future for a window starting at row s,
     sampled every `step` rows -> 13 h after the last observation (official definition);
   * selection metric = validation MAE in degC; test metrics stored for reporting only.
@@ -35,6 +38,7 @@ OFFICIAL_FEATURES = [
 ]
 TEMP = "T (degC)"
 SPLITS = (0.70, 0.85)  # train end, val end (fractions of rows)
+PROTOCOL_VERSION = 2  # v1 (archived) built windows across timestamp irregularities
 
 BASE_CONFIG: dict = {
     # data
@@ -64,7 +68,9 @@ BASE_CONFIG: dict = {
 
 
 def config_hash(cfg: dict) -> str:
-    return hashlib.sha1(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:10]
+    # The protocol version is part of the identity, so runs from different protocols never mix.
+    payload = {**cfg, "_protocol": PROTOCOL_VERSION}
+    return hashlib.sha1(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:10]
 
 
 def describe(cfg: dict) -> str:
@@ -100,6 +106,9 @@ def prepare(cfg: dict) -> dict:
     std[std == 0] = 1.0
     norm = ((values - mean) / std).astype(np.float32)
     t_idx = cols.index(TEMP)
+    # irregular_cum[i] = number of non-10-minute steps among the transitions into rows 1..i
+    minutes = pd.to_datetime(df["Date Time"], format="%d.%m.%Y %H:%M:%S").to_numpy().astype("datetime64[m]").astype(np.int64)
+    irregular_cum = np.concatenate([[0], np.cumsum(np.diff(minutes) != 10)])
     return {
         "x": norm,
         "t": norm[:, t_idx].copy(),
@@ -108,12 +117,16 @@ def prepare(cfg: dict) -> dict:
         "bounds": {"train": (0, tr_end), "val": (tr_end, va_end), "test": (va_end, n)},
         "n_features": norm.shape[1],
         "columns": cols,
+        "irregular_cum": irregular_cum,
     }
 
 
-def window_starts(bounds: tuple[int, int], cfg: dict) -> np.ndarray:
-    a, b = bounds
-    return np.arange(a, b - (cfg["past"] + cfg["future"]))  # label index < b
+def window_starts(data: dict, split: str, cfg: dict) -> np.ndarray:
+    """Window start rows for one split: inside the split and on a regular 10-minute grid."""
+    a, b = data["bounds"][split]
+    s = np.arange(a, b - (cfg["past"] + cfg["future"]))  # label index < b
+    c = data["irregular_cum"]
+    return s[c[label_index(s, cfg)] == c[s]]  # no irregular step anywhere from s to the label
 
 
 class WindowDataset(keras.utils.PyDataset):
@@ -201,7 +214,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     wait_for_resources()  # shared machine: never start training into memory pressure
     set_seed(seed)
     data = prepare(full)
-    starts = {k: window_starts(b, full) for k, b in data["bounds"].items()}
+    starts = {k: window_starts(data, k, full) for k in data["bounds"]}
     model = build_model(full, data["n_features"])
 
     steps = math.ceil(len(starts["train"]) / full["batch_size"])
@@ -246,6 +259,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
 
     record = {
         "hash": config_hash(full),
+        "protocol": PROTOCOL_VERSION,
         "seed": seed,
         "tag": tag,
         "label": describe(full),
@@ -282,7 +296,7 @@ def naive_baselines() -> dict:
     cfg = {**BASE_CONFIG, "clean_wv": True}
     data = prepare(cfg)
     out = {}
-    starts = {k: window_starts(b, cfg) for k, b in data["bounds"].items()}
+    starts = {k: window_starts(data, k, cfg) for k in data["bounds"]}
     tr = starts["train"][::6]
     ds_tr = WindowDataset(data, tr, {**cfg, "batch_size": len(tr)}, shuffle=False)
     xtr, ytr = ds_tr[0]

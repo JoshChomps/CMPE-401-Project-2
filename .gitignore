@@ -36,4 +36,5 @@ results/search/logs/
 results/forecast_search/logs/
 results/search/runs/
 results/forecast_search/runs/
+results/forecast_search/archive_v1/runs/
 .claude/
