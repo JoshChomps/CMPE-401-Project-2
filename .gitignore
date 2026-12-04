@@ -38,3 +38,7 @@ results/search/runs/
 results/forecast_search/runs/
 results/forecast_search/archive_v1/runs/
 .claude/
+
+# Colab hand-off files (notebooks/colab_ablation.ipynb)
+colab_bundle.zip
+colab_runs.zip

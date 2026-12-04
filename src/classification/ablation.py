@@ -4,7 +4,9 @@ The rule (docs/search_methodology.md, "Pre-registered final-model rule") was com
 before this script produced any result. Validation accuracy decides; test accuracy is
 reported for every row but never read by the decision logic.
 
-    python -m src.classification.ablation
+    python -m src.classification.ablation                                  # all rows + table
+    python -m src.classification.ablation --only "d_model" "post-norm"     # train some rows only
+    python -m src.classification.ablation --only full --seeds 42 43        # e.g. a hardware check
 """
 
 from __future__ import annotations
@@ -56,8 +58,32 @@ def stats_for(cfg: dict, tag: str) -> dict:
     }
 
 
+def train_only(names: list[str], seeds: list[int]) -> None:
+    """Train (or re-read) the runs of selected rows without aggregating, so rows can be split
+    across machines. A name matches a row if it is a case-insensitive substring; "full" is M8."""
+    m8 = load_state()["incumbent"]
+    rows = {"full": ({}, "ablation_full"), **{k: (v[0], "ablation") for k, v in COMPONENTS.items()},
+            **{k: (v, "ablation_extra") for k, v in EXTRA.items()}}
+    picked = [k for k in rows if any(n.lower() in k.lower() for n in names)]
+    if not picked:
+        sys.exit(f"no row matches {names}; rows: {list(rows)}")
+    for k in picked:
+        override, tag = rows[k]
+        for s in seeds:
+            r = run({**m8, **override}, seed=s, tag=tag)
+            print(f"[ablation] {k} s{s}: val {r['val']['acc']:.4f} test {r['test']['acc']:.4f}", flush=True)
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
+    if "--only" in sys.argv:
+        args = sys.argv[sys.argv.index("--only") + 1:]
+        seeds = SEEDS
+        if "--seeds" in args:
+            i = args.index("--seeds")
+            args, seeds = args[:i], [int(s) for s in args[i + 1:]]
+        train_only(args, seeds)
+        return
     m8 = load_state()["incumbent"]
     full = stats_for(m8, "ablation_full")
     rows, reverts = [], {}
