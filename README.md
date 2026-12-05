@@ -40,7 +40,7 @@ Code: `src/classification/` (FordA), `src/forecasting/` (Jena), `src/common/`, `
 - [x] **Task 2:** FordA Transformer improved: 28 controlled stages (99 options), 8 changes adopted, 5-seed test evaluation
 - [x] **Task 3:** benchmark tables and figures
 - [x] **Task 4:** reflections
-- [x] Extra: legitimacy controls, independent recomputation, leakage test, decision audit, partial ablation, Jena protocol audit
+- [x] Extra: legitimacy controls, independent recomputation, leakage test, decision audit, leave-one-out ablation, Jena protocol audit
 
 ---
 
@@ -109,26 +109,49 @@ Every option and seed is listed in [`docs/search_log.md`](docs/search_log.md).
 
 **Which changes carry the result.** A paired per-seed audit of every decision
 ([`docs/decision_audit.md`](docs/decision_audit.md)) separates them:
-- **Strong (p < 0.01):** patch tokens (M1), post-norm (M2) and spectral tokens (M7) carry the result.
+- **Strong (p < 0.01):** patch tokens (M1), post-norm (M2) and spectral tokens (M7) carry the result (the
+  ablation below qualifies post-norm).
 - **Weak (p = 0.18–0.40), within seed noise:** 1 block (M3), `d_model` 128 (M4), the longer budget (M5) and time
   shift (M8) were adopted on these gains.
 - **Tie by design:** the Occam step (M6) took a statistically tied option at 6× fewer parameters.
 
 Validation and test agree at every milestone, so the search did not overfit its validation splits.
 
-**Leave-one-out ablation (partial).** To settle the weak adoptions, we pre-registered a rule (committed before any
-result) and began removing each component from M8 on 5 paired seeds. The ablation was stopped for time; these
-rows are complete or partial:
+**Leave-one-out ablation.** To settle the weak adoptions, we pre-registered a rule (committed before any result):
+remove one component from M8 at a time, on the same 5 seeds; keep it if validation accuracy drops, revert it only
+if removing it does not hurt **and** gives a simpler model ([rule](docs/search_methodology.md)).
 
-| Removed from M8 | Seeds | Val acc without | Δ val (M8 − ablated) | Δ test (reported only) |
-| :--- | :---: | :---: | :--- | :--- |
-| STFT spectral branch | 5/5 | 0.940 | **+0.025 ± 0.006** (p = 0.011) | +0.027 ± 0.002 (p = 0.0001) |
-| Time-shift augmentation | 5/5 | 0.962 | +0.004 ± 0.002 (p = 0.18) | +0.006 ± 0.003 (p = 0.10) |
-| Head size 32 (→ 256) | 2/5 | 0.963 | +0.005 (partial) | +0.004 (partial) |
+| Removed from M8 | Params | Val acc | Δ val (M8 − ablated) | Δ test (reported only) | Rule |
+| :--- | ---: | :---: | :--- | :--- | :--- |
+| *(nothing: M8)* | 107,432 | 0.966 | — | — | — |
+| STFT spectral branch | 88,710 | 0.940 | **+0.025 ± 0.006** (p = 0.011) | +0.027 (p = 0.0001) | keep |
+| Waveform branch *(informative)* | 86,824 | 0.940 | **+0.026 ± 0.003** (p = 0.0008) | +0.030 (p = 0.0001) | — |
+| Training budget (→ 150 epochs / patience 10) | 107,432 | 0.959 | +0.006 ± 0.002 (p = 0.043) | +0.007 (p = 0.07) | keep |
+| Post-norm (→ official layout) | 107,432 | 0.960 | +0.006 ± 0.003 (p = 0.11) | +0.006 (p = 0.13) | keep |
+| `d_model` 128 (→ 32) | 24,392 | 0.960 | +0.005 ± 0.003 (p = 0.13) | +0.005 (p = 0.19) | keep |
+| Time-shift augmentation | 107,432 | 0.962 | +0.004 ± 0.002 (p = 0.18) | +0.006 (p = 0.10) | keep |
+| Head size 32 (→ 256) | 568,872 | 0.965 | +0.001 ± 0.003 (p = 0.79) | +0.004 (p = 0.16) | keep |
+| 1 encoder block (→ 4) | 310,580 | 0.969 | −0.003 ± 0.002 (p = 0.24) | −0.006 (p = 0.06) | keep (4 blocks is not simpler) |
 
-The spectral branch is confirmed as essential, and time shift helps slightly. The remaining rows (budget, `d_model`,
-depth, post-norm) were not run, so the rule's final step (a simplified M9) was **not applied** and M8 stays the
-reported model. Post-norm needs no ablation: removing it reverts to the failure mode (0.62 → 0.93 in S03).
+No component met the reversion criterion, so **M8 stays the final model**. What the ablation shows:
+- **The fused tokenizer is the result.** Removing either the spectral or the waveform branch costs about 2.5 points
+  (p ≤ 0.011); every other component is worth under 1 point.
+- **Post-norm was a fix for its stage, not a permanent requirement.** In S03 it unblocked training (0.62 → 0.92),
+  but in the final model the official layout also trains (0.960). The factor diagnostic had already shown that
+  several changes each unblock learning; later changes (not isolated individually) removed the stall too.
+- **Depth reverses once the tokens change.** Round 2 found depth 2–3 hurt (p = 0.021) with waveform-only tokens;
+  with spectral tokens, 4 blocks scores slightly *higher* (Δ val −0.003, p = 0.24, 4 of 5 seeds). The rule keeps
+  1 block because 4 blocks has 2.9× the parameters and the gain is within noise. We report it as an interaction
+  the greedy search could not see, not as a missed improvement (its test score was not used for any decision).
+- **`d_model` 32 keeps most of the accuracy at 23% of the parameters** (val 0.960, test 0.963 with 24k parameters).
+
+The Hardware column of [`results/search/ablation_table.md`](results/search/ablation_table.md) shows which runs were
+trained on Colab (L4/T4) because the local GPU was shared. Re-training M8 itself on Colab with the same seeds moved validation by −0.006
+and −0.003 (98% identical test predictions), so differences under ~0.005 on those rows are within hardware noise.
+The only decision that could flip is `d_model` (Δ +0.005, all on T4, and 32 is simpler): treating the gap as a
+fixed offset leaves Δ ≈ +0.001, so the rule still keeps 128, but only just.
+
+![Ablation](results/figures/search/ablation.png)
 
 **Final model (M8):** input `(500, 1)` → time-shift augmentation (training only) → per frame (32 samples, stride
 16, 30 frames): linear waveform patch embedding ‖ layer-normalized log-magnitude STFT → `Dense(128)` → 1 post-norm
@@ -207,7 +230,8 @@ We tested 28 controlled stages (99 options) on the FordA Transformer and adopted
 to 0.968 with 107k parameters. Three lessons:
 
 1. **Representation and optimisation matter more than capacity.** The decisive gains came from what a token is
-   (patches, then waveform + spectrum) and from normalizing the residual stream (post-norm: 0.61 → 0.94). Heads,
+   (patches, then waveform + spectrum) and from normalizing the residual stream (post-norm: 0.61 → 0.94 at that stage, though the ablation shows later
+   changes made it far less critical). Heads,
    width, depth, dropout and optimisers were statistical ties.
 2. **Controls point to the right modification.** A log-spectrum + logistic regression baseline scored 0.903 on
    validation, which said the class signal is spectral. Building that into the tokenizer gave the largest late

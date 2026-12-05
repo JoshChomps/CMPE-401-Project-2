@@ -47,6 +47,17 @@ COMPONENTS = {
 EXTRA = {"waveform branch removed (STFT tokens only)": {"embed": "stft"}}
 
 
+def gpu_label(rec: dict) -> str:
+    name = rec["environment"].get("gpu_name", "?")
+    return {"NVIDIA GeForce RTX 4060 Laptop GPU": "local", "NVIDIA L4": "L4", "Tesla T4": "T4"}.get(name, name)
+
+
+def hardware(gpus: list[str]) -> str:
+    """Per-seed hardware, compressed: 'local', 'L4', or e.g. 'local ×2, T4 ×3'."""
+    counts = {g: gpus.count(g) for g in dict.fromkeys(gpus)}
+    return next(iter(counts)) if len(counts) == 1 else ", ".join(f"{g} ×{n}" for g, n in counts.items())
+
+
 def stats_for(cfg: dict, tag: str) -> dict:
     recs = [run(cfg, seed=s, tag=tag) for s in SEEDS]
     budget = cfg["max_epochs"] * 1000 + cfg["early_stopping_patience"]
@@ -55,6 +66,7 @@ def stats_for(cfg: dict, tag: str) -> dict:
         "budget": budget,
         "val": [r["val"]["acc"] for r in recs],
         "test": [r["test"]["acc"] for r in recs],
+        "gpus": [gpu_label(r) for r in recs],
     }
 
 
@@ -99,14 +111,16 @@ def main() -> None:
             reverts.update(override)
         else:
             decision = "keep (ablation not simpler)"
-        rows.append({"component": name, "stage": stage, "override": override, "params_without": a["params"],
+        rows.append({"component": name, "stage": stage, "override": override, "hardware": hardware(a["gpus"]),
+                     "params_without": a["params"],
                      "simpler_without": simpler, "val_without": float(np.mean(a["val"])),
                      "test_without": float(np.mean(a["test"])), "delta_val": dv, "delta_test": dt,
                      "decision": decision})
     extras = []
     for name, override in EXTRA.items():
         a = stats_for({**m8, **override}, "ablation_extra")
-        extras.append({"component": name, "override": override, "params_without": a["params"],
+        extras.append({"component": name, "override": override, "hardware": hardware(a["gpus"]),
+                       "params_without": a["params"],
                        "val_without": float(np.mean(a["val"])), "test_without": float(np.mean(a["test"])),
                        "delta_val": paired_t(np.array(full["val"]) - np.array(a["val"])),
                        "delta_test": paired_t(np.array(full["test"]) - np.array(a["test"]))})
@@ -118,31 +132,47 @@ def main() -> None:
         if np.mean(m9["val"]) >= np.mean(full["val"]) - MIN_GAIN:
             final_name, final_cfg = "M9", m9cfg
 
+    # Hardware check: M8 re-trained on Colab with the seeds of its local runs. Same seed, different
+    # GPU = a different realization of the run; this measures how far that alone moves a result.
+    hw = []
+    for p in sorted((RESULTS_DIR / "search" / "colab_hw_check").glob("*.json")):
+        c = json.loads(p.read_text())
+        loc = run(m8, seed=c["seed"], tag="ablation_full")
+        hw.append({"seed": c["seed"], "gpu": gpu_label(c), "d_val": c["val"]["acc"] - loc["val"]["acc"],
+                   "d_test": c["test"]["acc"] - loc["test"]["acc"],
+                   "pred_agreement": float(np.mean(np.array(c["test"]["pred"]) == np.array(loc["test"]["pred"])))})
+
     out = {"seeds": SEEDS, "m8": {"config": describe(m8), **full}, "components": rows, "extra": extras,
            "reverted": reverts, "m9": None if m9 is None else {"config": describe({**m8, **reverts}), **m9},
-           "final": {"name": final_name, "config": describe(final_cfg)}}
+           "final": {"name": final_name, "config": describe(final_cfg)}, "hardware_check": hw}
     (RESULTS_DIR / "search" / "ablation.json").write_text(json.dumps(out, indent=2))
 
     def fmt(d):
         return f"{d['mean']:+.4f} ± {d['se']:.4f} (p={d['p']:.2g})" if d["se"] else f"{d['mean']:+.4f}"
 
     lines = [
-        "| Component removed from M8 | Params without | Val acc without | Δ val (M8 − ablated) | Test acc without | Δ test | Rule decision |",
-        "| :--- | ---: | :---: | :--- | :---: | :--- | :--- |",
-        f"| *(none: full M8)* | {full['params']:,} | {np.mean(full['val']):.4f} | — | {np.mean(full['test']):.4f} | — | — |",
+        "| Component removed from M8 | Params without | Val acc without | Δ val (M8 − ablated) | Test acc without | Δ test | Hardware | Rule decision |",
+        "| :--- | ---: | :---: | :--- | :---: | :--- | :--- | :--- |",
+        f"| *(none: full M8)* | {full['params']:,} | {np.mean(full['val']):.4f} | — | {np.mean(full['test']):.4f} | — | {hardware(full['gpus'])} | — |",
     ]
     for r in rows:
         lines.append(f"| {r['component']} | {r['params_without']:,} | {r['val_without']:.4f} | {fmt(r['delta_val'])} | "
-                     f"{r['test_without']:.4f} | {fmt(r['delta_test'])} | {r['decision']} |")
+                     f"{r['test_without']:.4f} | {fmt(r['delta_test'])} | {r['hardware']} | {r['decision']} |")
     for r in extras:
         lines.append(f"| *{r['component']}* (informative) | {r['params_without']:,} | {r['val_without']:.4f} | "
-                     f"{fmt(r['delta_val'])} | {r['test_without']:.4f} | {fmt(r['delta_test'])} | — |")
+                     f"{fmt(r['delta_val'])} | {r['test_without']:.4f} | {fmt(r['delta_test'])} | {r['hardware']} | — |")
     lines.append("")
     if m9 is None:
         lines.append("No component met the reversion criterion: **M8 is the final model.**")
     else:
         lines.append(f"M9 = M8 with {reverts} reverted: val {np.mean(m9['val']):.4f}, test {np.mean(m9['test']):.4f} "
                      f"± {np.std(m9['test'], ddof=1):.4f}, {m9['params']:,} params. **Final model: {final_name}.**")
+    if hw:
+        lines += ["", "Hardware check (M8 re-trained on Colab, same seed as its local run; Colab − local): " + "; ".join(
+            f"seed {h['seed']} ({h['gpu']}): val {h['d_val']:+.4f}, test {h['d_test']:+.4f}, "
+            f"{h['pred_agreement']:.1%} identical test predictions" for h in hw)
+            + ". A different GPU gives a different realization of the same seed, of about seed-noise size, so "
+              "|Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware."]
     (RESULTS_DIR / "search" / "ablation_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
@@ -163,7 +193,7 @@ def main() -> None:
     ax.set_title("Leave-one-out ablation of the final FordA model", color=INK, fontsize=11, loc="left")
     style(ax)
     ax.grid(axis="y", visible=False)
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, loc="lower left")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "search" / "ablation.png", bbox_inches="tight")
     plt.close(fig)

@@ -1,19 +1,15 @@
-# Leave-one-out ablation of M8 (partial: stopped for time)
+| Component removed from M8 | Params without | Val acc without | Δ val (M8 − ablated) | Test acc without | Δ test | Hardware | Rule decision |
+| :--- | ---: | :---: | :--- | :---: | :--- | :--- | :--- |
+| *(none: full M8)* | 107,432 | 0.9656 | — | 0.9679 | — | local | — |
+| time-shift augmentation | 107,432 | 0.9617 | +0.0039 ± 0.0024 (p=0.18) | 0.9624 | +0.0055 ± 0.0025 (p=0.097) | local | keep |
+| STFT spectral branch (-> waveform patches only) | 88,710 | 0.9404 | +0.0252 ± 0.0056 (p=0.011) | 0.9408 | +0.0271 ± 0.0019 (p=0.00014) | local | keep |
+| head size 32 (-> 256) | 568,872 | 0.9648 | +0.0008 ± 0.0030 (p=0.79) | 0.9642 | +0.0036 ± 0.0021 (p=0.16) | local ×2, L4 ×3 | keep |
+| training budget 300/30 (-> 150/10) | 107,432 | 0.9592 | +0.0064 ± 0.0022 (p=0.043) | 0.9609 | +0.0070 ± 0.0028 (p=0.071) | local ×2, T4 ×3 | keep |
+| d_model 128 (-> 32) | 24,392 | 0.9603 | +0.0053 ± 0.0028 (p=0.13) | 0.9630 | +0.0048 ± 0.0030 (p=0.19) | T4 | keep |
+| 1 encoder block (-> 4) | 310,580 | 0.9689 | -0.0033 ± 0.0024 (p=0.24) | 0.9735 | -0.0056 ± 0.0022 (p=0.06) | L4 | keep (ablation not simpler) |
+| post-norm (-> official layout) | 107,432 | 0.9595 | +0.0061 ± 0.0030 (p=0.11) | 0.9624 | +0.0055 ± 0.0028 (p=0.13) | T4 | keep |
+| *waveform branch removed (STFT tokens only)* (informative) | 86,824 | 0.9398 | +0.0258 ± 0.0028 (p=0.0008) | 0.9380 | +0.0298 ± 0.0020 (p=0.00011) | L4 | — |
 
-Computed from cached runs only (paired by seed; each seed fixes the train/val split). Validation decides
-under the pre-registered rule in `docs/search_methodology.md`; test is reported only.
+No component met the reversion criterion: **M8 is the final model.**
 
-| Component removed from M8 | Seeds | Params without | Val acc without | Δ val (M8 − ablated) | Test acc without | Δ test | Per-component rule |
-| :--- | :---: | ---: | :---: | :--- | :---: | :--- | :--- |
-| *(none: full M8)* | 5/5 | 107,432 | 0.9656 | — | 0.9679 | — | — |
-| STFT spectral branch (→ waveform patches only) | 5/5 | 88,710 | 0.9404 | +0.0252 ± 0.0056 (p = 0.011) | 0.9408 | +0.0271 ± 0.0019 (p = 0.00014) | keep |
-| Time-shift augmentation | 5/5 | 107,432 | 0.9617 | +0.0039 ± 0.0024 (p = 0.18) | 0.9624 | +0.0055 ± 0.0025 (p = 0.097) | keep (Δ > 0) |
-| Head size 32 (→ 256) | 2/5 | 568,872 | 0.9632 | +0.0049 (n = 2) | 0.9621 | +0.0042 (n = 2) | undecided (partial) |
-| Training budget 300/30 (→ 150/10) | 0/5 | — | — | — | — | — | not run |
-| `d_model` 128 (→ 32) | 0/5 | — | — | — | — | — | not run |
-| 1 encoder block (→ 4) | 0/5 | — | — | — | — | — | not run |
-| Post-norm (→ official layout) | 0/5 | — | — | — | — | — | not run (S03 already shows 0.620 → 0.924) |
-
-Because four rows were not run, step 4 of the rule (training a combined simplified model M9) was **not
-applied**; M8 remains the reported final model. Resume with
-`powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only ablation`.
+Hardware check (M8 re-trained on Colab, same seed as its local run; Colab − local): seed 42 (L4): val -0.0055, test +0.0000, 98.5% identical test predictions; seed 43 (L4): val -0.0028, test +0.0030, 98.2% identical test predictions. A different GPU gives a different realization of the same seed, of about seed-noise size, so |Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware.

@@ -78,7 +78,7 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
    mean validation accuracy is ≥ M8's − 0.002 (`MIN_GAIN`); otherwise M8 stays final.
 5. Test accuracy is reported for every ablation but is **not** an input to steps 1–4.
 
-**Outcome (stopped for time).** Two rows completed: the STFT branch (Δ val +0.025, p = 0.011) and time shift (Δ val +0.004, p = 0.18) are both kept by step 3. Head size has 2/5 seeds; budget, `d_model`, depth and post-norm were not run. Step 4 was therefore not applied and M8 remains the final model. Table: [`results/search/ablation_table.md`](../results/search/ablation_table.md).
+**Outcome.** All seven rows ran on seeds 42–46 (split across the local GPU and Colab L4/T4 when the local GPU was busy; the per-run hardware is in the table). Step 3 keeps every component: Δ_C > 0 for six of them, and for depth (Δ = −0.003, p = 0.24) the ablated model with 4 blocks is not simpler. No reversion, so step 4 does not apply and **M8 is the final model**. Re-training M8 on Colab with its own seeds moved validation by −0.006 / −0.003, so Δ below ~0.005 on Colab rows is within hardware noise. The only decision a hardware gap could flip is `d_model`: its Δ (+0.005, all on T4) is about the size of the Colab − local gap, and 32 is the simpler option. Subtracting that gap as if it were a fixed offset leaves Δ ≈ +0.001, so the rule still keeps 128, but only just. Table: [`results/search/ablation_table.md`](../results/search/ablation_table.md).
 
 ## 3. Theory-driven hypotheses (with the data checks that back them)
 

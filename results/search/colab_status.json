@@ -1,0 +1,334 @@
+{
+  "jobs": {
+    "head size | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "049862038e_s44.json"
+      ],
+      "minutes": 2.3,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:20:47"
+    },
+    "head size | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "049862038e_s45.json"
+      ],
+      "minutes": 4.0,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:24:45"
+    },
+    "head size | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "049862038e_s46.json"
+      ],
+      "minutes": 2.3,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:27:04"
+    },
+    "encoder block | s42": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "35db7c9333_s42.json"
+      ],
+      "minutes": 5.8,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:32:55"
+    },
+    "encoder block | s43": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "35db7c9333_s43.json"
+      ],
+      "minutes": 6.6,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:39:34"
+    },
+    "encoder block | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "35db7c9333_s44.json"
+      ],
+      "minutes": 6.9,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:46:25"
+    },
+    "encoder block | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "35db7c9333_s45.json"
+      ],
+      "minutes": 6.3,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:52:40"
+    },
+    "encoder block | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "35db7c9333_s46.json"
+      ],
+      "minutes": 5.4,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T21:58:05"
+    },
+    "STFT tokens only | s42": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "78fbc6e5b8_s42.json"
+      ],
+      "minutes": 3.8,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:01:55"
+    },
+    "STFT tokens only | s43": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "78fbc6e5b8_s43.json"
+      ],
+      "minutes": 2.3,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:04:16"
+    },
+    "STFT tokens only | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "78fbc6e5b8_s44.json"
+      ],
+      "minutes": 4.6,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:08:52"
+    },
+    "STFT tokens only | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "78fbc6e5b8_s45.json"
+      ],
+      "minutes": 2.3,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:11:07"
+    },
+    "STFT tokens only | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "78fbc6e5b8_s46.json"
+      ],
+      "minutes": 3.7,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:14:51"
+    },
+    "full | s42": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "7498f1119a_s42.json"
+      ],
+      "minutes": 3.1,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:17:58"
+    },
+    "full | s43": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "7498f1119a_s43.json"
+      ],
+      "minutes": 4.0,
+      "gpu": "NVIDIA L4",
+      "script_id": "P2-ABL-COLAB-02",
+      "finished": "2026-12-04T22:22:00"
+    },
+    "training budget | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "a2254a4e8f_s44.json"
+      ],
+      "minutes": 1.4,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:28:16"
+    },
+    "training budget | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "a2254a4e8f_s45.json"
+      ],
+      "minutes": 1.4,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:29:39"
+    },
+    "training budget | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "a2254a4e8f_s46.json"
+      ],
+      "minutes": 2.2,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:31:50"
+    },
+    "d_model | s42": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "c12555e4aa_s42.json"
+      ],
+      "minutes": 4.7,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:36:34"
+    },
+    "d_model | s43": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "c12555e4aa_s43.json"
+      ],
+      "minutes": 4.0,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:40:31"
+    },
+    "d_model | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "c12555e4aa_s44.json"
+      ],
+      "minutes": 5.6,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:46:10"
+    },
+    "d_model | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "c12555e4aa_s45.json"
+      ],
+      "minutes": 5.5,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:51:39"
+    },
+    "d_model | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "c12555e4aa_s46.json"
+      ],
+      "minutes": 3.8,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T02:55:29"
+    },
+    "post-norm | s42": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "4b138f6552_s42.json"
+      ],
+      "minutes": 4.6,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T03:00:07"
+    },
+    "post-norm | s43": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "4b138f6552_s43.json"
+      ],
+      "minutes": 2.4,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T03:02:31"
+    },
+    "post-norm | s44": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "4b138f6552_s44.json"
+      ],
+      "minutes": 1.2,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T03:03:45"
+    },
+    "post-norm | s45": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "4b138f6552_s45.json"
+      ],
+      "minutes": 2.0,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T03:05:47"
+    },
+    "post-norm | s46": {
+      "state": "done",
+      "attempts": 1,
+      "files": [
+        "4b138f6552_s46.json"
+      ],
+      "minutes": 2.3,
+      "gpu": "Tesla T4",
+      "script_id": "P2-ABL-COLAB-03",
+      "finished": "2026-12-05T03:08:06"
+    }
+  },
+  "sessions": [
+    {
+      "script_id": "P2-ABL-COLAB-02",
+      "gpu": "NVIDIA L4",
+      "bundle_sha256": "dd09237403a6",
+      "started": "2026-12-04T21:18:31",
+      "restored_runs": 0,
+      "finished": "2026-12-04T22:22:00",
+      "crash": null
+    },
+    {
+      "script_id": "P2-ABL-COLAB-03",
+      "gpu": "Tesla T4",
+      "bundle_sha256": "dd09237403a6",
+      "started": "2026-12-05T02:26:55",
+      "restored_runs": 15,
+      "finished": "2026-12-05T03:08:06",
+      "crash": null
+    }
+  ],
+  "script_id": "P2-ABL-COLAB-03",
+  "failed": []
+}

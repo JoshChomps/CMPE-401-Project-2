@@ -1,0 +1,275 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "m8": {
+    "config": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True",
+    "params": 107432,
+    "budget": 300030,
+    "val": [
+      0.955617198335645,
+      0.9805825242718447,
+      0.9625520110957004,
+      0.9611650485436893,
+      0.9680998613037448
+    ],
+    "test": [
+      0.968939393939394,
+      0.9636363636363636,
+      0.9659090909090909,
+      0.968939393939394,
+      0.9719696969696969
+    ],
+    "gpus": [
+      "local",
+      "local",
+      "local",
+      "local",
+      "local"
+    ]
+  },
+  "components": [
+    {
+      "component": "time-shift augmentation",
+      "stage": "R3_augment",
+      "override": {
+        "aug_shift": false
+      },
+      "hardware": "local",
+      "params_without": 107432,
+      "simpler_without": false,
+      "val_without": 0.9617198335644938,
+      "test_without": 0.9624242424242425,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.003883495145631066,
+        "se": 0.0024182518410766555,
+        "t": 1.6059101370939324,
+        "p": 0.18356686005527664
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.005454545454545445,
+        "se": 0.002528533222466458,
+        "t": 2.1571974637631253,
+        "p": 0.09719390331807694
+      },
+      "decision": "keep"
+    },
+    {
+      "component": "STFT spectral branch (-> waveform patches only)",
+      "stage": "R3_spectral_tokens",
+      "override": {
+        "embed": "patch"
+      },
+      "hardware": "local",
+      "params_without": 88710,
+      "simpler_without": true,
+      "val_without": 0.940360610263523,
+      "test_without": 0.9407575757575758,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.02524271844660193,
+        "se": 0.0056406933169660875,
+        "t": 4.475109180404621,
+        "p": 0.011031240585725252
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.027121212121212147,
+        "se": 0.0019075270169718406,
+        "t": 14.217996327132763,
+        "p": 0.00014210498332278273
+      },
+      "decision": "keep"
+    },
+    {
+      "component": "head size 32 (-> 256)",
+      "stage": "R2_occam_head_size",
+      "override": {
+        "head_size": 256
+      },
+      "hardware": "local \u00d72, L4 \u00d73",
+      "params_without": 568872,
+      "simpler_without": false,
+      "val_without": 0.9647711511789183,
+      "test_without": 0.9642424242424242,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.000832177531206657,
+        "se": 0.0029940406581030364,
+        "t": 0.2779446327672477,
+        "p": 0.794829886845864
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.0036363636363636598,
+        "se": 0.0020802318511736334,
+        "t": 1.7480568977501627,
+        "p": 0.15536844701191804
+      },
+      "decision": "keep"
+    },
+    {
+      "component": "training budget 300/30 (-> 150/10)",
+      "stage": "S17_training_budget",
+      "override": {
+        "max_epochs": 150,
+        "early_stopping_patience": 10
+      },
+      "hardware": "local \u00d72, T4 \u00d73",
+      "params_without": 107432,
+      "simpler_without": true,
+      "val_without": 0.9592233009708739,
+      "test_without": 0.9609090909090909,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.006380027739251037,
+        "se": 0.0021753657616308065,
+        "t": 2.9328528800913563,
+        "p": 0.04269215275844934
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.006969696969697003,
+        "se": 0.0028487266177216926,
+        "t": 2.4466008518820637,
+        "p": 0.07070363667509373
+      },
+      "decision": "keep"
+    },
+    {
+      "component": "d_model 128 (-> 32)",
+      "stage": "S08_d_model",
+      "override": {
+        "d_model": 32
+      },
+      "hardware": "T4",
+      "params_without": 24392,
+      "simpler_without": true,
+      "val_without": 0.9603328710124828,
+      "test_without": 0.9630303030303029,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.005270457697642161,
+        "se": 0.002753042058429847,
+        "t": 1.914412343067538,
+        "p": 0.12809308525398516
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.004848484848484857,
+        "se": 0.003035979531744517,
+        "t": 1.5970084112190468,
+        "p": 0.1855017434844636
+      },
+      "decision": "keep"
+    },
+    {
+      "component": "1 encoder block (-> 4)",
+      "stage": "S07_depth",
+      "override": {
+        "num_transformer_blocks": 4
+      },
+      "hardware": "L4",
+      "params_without": 310580,
+      "simpler_without": false,
+      "val_without": 0.9689320388349515,
+      "test_without": 0.9734848484848484,
+      "delta_val": {
+        "n": 5,
+        "mean": -0.003328710124826628,
+        "se": 0.0024261935762185704,
+        "t": -1.3719886811400708,
+        "p": 0.24198153056802085
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": -0.005606060606060592,
+        "se": 0.002150768116148227,
+        "t": -2.6065388286024938,
+        "p": 0.05963654024792672
+      },
+      "decision": "keep (ablation not simpler)"
+    },
+    {
+      "component": "post-norm (-> official layout)",
+      "stage": "S03_norm_layout",
+      "override": {
+        "norm_layout": "official"
+      },
+      "hardware": "T4",
+      "params_without": 107432,
+      "simpler_without": false,
+      "val_without": 0.959500693481276,
+      "test_without": 0.9624242424242425,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.006102635228848819,
+        "se": 0.0030259950387339,
+        "t": 2.016736693462065,
+        "p": 0.11392058096664338
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.005454545454545467,
+        "se": 0.0028487266177216856,
+        "t": 1.9147311014729194,
+        "p": 0.12804606232816773
+      },
+      "decision": "keep"
+    }
+  ],
+  "extra": [
+    {
+      "component": "waveform branch removed (STFT tokens only)",
+      "override": {
+        "embed": "stft"
+      },
+      "hardware": "L4",
+      "params_without": 86824,
+      "val_without": 0.9398058252427184,
+      "test_without": 0.9380303030303031,
+      "delta_val": {
+        "n": 5,
+        "mean": 0.02579750346740637,
+        "se": 0.002828859646930809,
+        "t": 9.119400283925557,
+        "p": 0.0008021389443593565
+      },
+      "delta_test": {
+        "n": 5,
+        "mean": 0.029848484848484857,
+        "se": 0.001969696969696982,
+        "t": 15.153846153846064,
+        "p": 0.00011054924255492726
+      }
+    }
+  ],
+  "reverted": {},
+  "m9": null,
+  "final": {
+    "name": "M8",
+    "config": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True"
+  },
+  "hardware_check": [
+    {
+      "seed": 42,
+      "gpu": "L4",
+      "d_val": -0.00554785020804438,
+      "d_test": 0.0,
+      "pred_agreement": 0.9848484848484849
+    },
+    {
+      "seed": 43,
+      "gpu": "L4",
+      "d_val": -0.00277392510402219,
+      "d_test": 0.00303030303030305,
+      "pred_agreement": 0.9818181818181818
+    }
+  ]
+}
