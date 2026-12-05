@@ -1,6 +1,6 @@
 # =====================================================================================
-# SCRIPT ID: P2-ABL-COLAB-02        (2026-12-04)
-# FordA leave-one-out ablation: the heavy rows, on Google Colab
+# SCRIPT ID: P2-ABL-COLAB-03        (2026-12-04)
+# FordA leave-one-out ablation: the rows the local machine could not run, on Google Colab
 # =====================================================================================
 # Use: Runtime -> Change runtime type -> GPU (L4 preferred: same architecture as the local
 # RTX 4060; T4 is fine). Paste this whole file into ONE Colab cell and run it.
@@ -22,16 +22,20 @@
 #
 # Bring back: download colab_runs_<SCRIPT_ID>.zip from that Drive folder into the project folder.
 # =====================================================================================
-SCRIPT_ID = "P2-ABL-COLAB-02"
+SCRIPT_ID = "P2-ABL-COLAB-03"
 AUTO_STOP = True
 
 # (row of src/classification/ablation.py, seeds). "full" = the final model M8 itself, run on
-# 2 seeds to measure how much Colab vs local hardware moves a run.
+# 2 seeds to measure how much Colab vs local hardware moves a run. Jobs already marked done in
+# status.json on Drive (the -02 session) are skipped; missing seeds ran locally.
 JOBS = [
-    ("head size", [44, 45, 46]),
-    ("encoder block", [42, 43, 44, 45, 46]),
-    ("STFT tokens only", [42, 43, 44, 45, 46]),
-    ("full", [42, 43]),
+    ("head size", [44, 45, 46]),                      # -02 (42-43 local)
+    ("encoder block", [42, 43, 44, 45, 46]),          # -02
+    ("STFT tokens only", [42, 43, 44, 45, 46]),       # -02
+    ("full", [42, 43]),                               # -02, hardware check
+    ("training budget", [44, 45, 46]),                # -03 (42-43 local)
+    ("d_model", [42, 43, 44, 45, 46]),                # -03
+    ("post-norm", [42, 43, 44, 45, 46]),              # -03
 ]
 
 import datetime
