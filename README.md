@@ -18,7 +18,7 @@ leakage, label-shuffle, determinism and independent-recomputation checks all pas
 ```powershell
 uv venv --python 3.12
 uv pip install --link-mode=copy --python .venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cu126
-uv pip install --link-mode=copy --python .venv/Scripts/python.exe keras tensorflow numpy pandas matplotlib seaborn scikit-learn scipy
+uv pip install --link-mode=copy --python .venv/Scripts/python.exe keras tensorflow numpy pandas matplotlib scikit-learn scipy
 ```
 
 ```powershell
@@ -29,6 +29,8 @@ uv pip install --link-mode=copy --python .venv/Scripts/python.exe keras tensorfl
 powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only forda
 ```
 
+Pass `-Only all` (or omit `-Only`) to run the full pipeline including ablation, independent verification, and the Jena audit. Note that `results/search/runs/` is gitignored, so standalone `report`, `final`, `decisions`, or `verify_forda.py` runs on a fresh clone require running the search first to populate the run cache.
+
 Keras 3.15.1 on the PyTorch backend (`KERAS_BACKEND=torch`), RTX 4060 Laptop GPU. Task 1 baselines:
 `python -m src.classification.baseline` and `python -m src.forecasting.baseline`. The pipeline caches each
 `(config, seed)` run and yields to other jobs under memory pressure, so it can be stopped and resumed.
@@ -37,7 +39,7 @@ Code: `src/classification/` (FordA), `src/forecasting/` (Jena), `src/common/`, `
 ## Checklist
 
 - [x] **Task 1:** both official examples reproduced, with diagnostics
-- [x] **Task 2:** FordA Transformer improved: 28 controlled stages (99 options), 8 changes adopted, 5-seed test evaluation
+- [x] **Task 2:** FordA Transformer improved: 28 controlled stages (72 unique configurations; 99 stage-options incl. incumbents), 8 changes adopted, 5-seed test evaluation
 - [x] **Task 3:** benchmark tables and figures
 - [x] **Task 4:** reflections
 - [x] Extra: legitimacy controls, independent recomputation, leakage test, decision audit, leave-one-out ablation, Jena protocol audit
@@ -93,17 +95,19 @@ Every option and seed is listed in [`docs/search_log.md`](docs/search_log.md).
 
 ### Results (5 seeds per milestone, test set of 1,320 series)
 
-| Milestone | Modification adopted | Why (theory / evidence) | Params | Val acc | **Test acc** | ROC-AUC | McNemar p vs prev |
+| Milestone | Modification adopted | Why (theory / evidence) | Params | Val acc | **Test acc** | ROC-AUC | Paired-t p vs prev |
 | :--- | :--- | :--- | ---: | :---: | :---: | :---: | :---: |
 | Baseline | Official Keras example | 1-channel LayerNorm ≡ 0 | 29,258 | 0.507 | 0.516 ± 0.000 | 0.495 | — |
-| M1 | Patch tokens `Conv1D(32, k=32, s=16)` | Pointwise tokens + mean pooling only see the bag of values (value-histogram control = chance) | 543,922 | 0.610 | 0.606 ± 0.004 | 0.648 | 4e-7 |
-| M2 | **Post-norm** residual layout | Official layout never normalizes the residual stream; training stalls (factor diagnostic) | 543,922 | 0.929 | 0.939 ± 0.001 | 0.981 | 2e-100 |
-| M3 | 1 encoder block (was 4) | Depth overfits 2,880 training series | 140,134 | 0.934 | 0.941 ± 0.006 | 0.981 | 0.25 |
-| M4 | `d_model` 32 → 128 | Wider token features | 550,150 | 0.937 | 0.941 ± 0.002 | 0.982 | 0.022 |
-| M5 | 300 epochs, patience 30 | Official patience 10 stopped still-improving runs | 550,150 | 0.941 | 0.944 ± 0.002 | 0.983 | 0.25 |
-| M6 | Head size 256 → 32 (Occam) | Statistically tied; 6× fewer parameters | 88,710 | 0.941 | 0.944 ± 0.003 | 0.983 | 0.79 |
-| M7 | **Waveform + STFT spectral tokens** | Class signal is spectral: log-\|FFT\| + logistic regression scores 0.903 on validation | 107,432 | 0.962 | 0.962 ± 0.004 | 0.990 | 0.0095 |
-| M8 | Random time-shift augmentation | Label-preserving for a stationary spectral signal | 107,432 | 0.966 | **0.968 ± 0.003** | **0.992** | 0.47 |
+| M1 | Patch tokens `Conv1D(32, k=32, s=16)` | Pointwise tokens + mean pooling only see the bag of values (value-histogram control = chance) | 543,922 | 0.610 | 0.606 ± 0.004 | 0.648 | 1.4e-6 |
+| M2 | **Post-norm** residual layout | Official layout never normalizes the residual stream; training stalls (factor diagnostic) | 543,922 | 0.929 | 0.939 ± 0.001 | 0.981 | 1.2e-8 |
+| M3 | 1 encoder block (was 4) | Depth overfits 2,880 training series | 140,134 | 0.934 | 0.941 ± 0.006 | 0.981 | 0.40 |
+| M4 | `d_model` 32 → 128 | Wider token features | 550,150 | 0.937 | 0.941 ± 0.002 | 0.982 | 0.90 |
+| M5 | 300 epochs, patience 30 | Official patience 10 stopped still-improving runs | 550,150 | 0.941 | 0.944 ± 0.002 | 0.983 | 0.0061 |
+| M6 | Head size 256 → 32 (Occam) | Statistically tied; 6× fewer parameters | 88,710 | 0.941 | 0.944 ± 0.003 | 0.983 | 1.0 |
+| M7 | **Waveform + STFT spectral tokens** | Class signal is spectral: log-\|FFT\| + logistic regression scores 0.903 on validation | 107,432 | 0.962 | 0.962 ± 0.004 | 0.990 | 0.0013 |
+| M8 | Random time-shift augmentation | Label-preserving for a stationary spectral signal | 107,432 | 0.966 | **0.968 ± 0.003** | **0.992** | 0.097 |
+
+`Paired-t p vs prev` tests the 5-seed paired test-accuracy difference (`df = 4`); [`results/search/final.json`](results/search/final.json) also records seed-42 and 5-seed-vote exact McNemar p-values.
 
 ![Final milestones](results/figures/search/final_milestones.png)
 
@@ -146,9 +150,10 @@ No component met the reversion criterion, so **M8 stays the final model**. What 
 - **`d_model` 32 keeps most of the accuracy at 23% of the parameters** (val 0.960, test 0.963 with 24k parameters).
 
 The Hardware column of [`results/search/ablation_table.md`](results/search/ablation_table.md) shows which runs were
-trained on Colab (L4/T4) because the local GPU was shared. Re-training M8 itself on Colab with the same seeds moved validation by −0.006
+trained on Colab (L4/T4) because the local GPU was shared. Re-training M8 itself on Colab L4 (Ada, TF32) with the same seeds moved validation by −0.006
 and −0.003 (98% identical test predictions), so differences under ~0.005 on those rows are within hardware noise.
-The only decision that could flip is `d_model` (Δ +0.005, all on T4, and 32 is simpler): treating the gap as a
+Note that T4 (Turing, no TF32) was not separately hardware-checked, and 2 of 5 `d_model=32` seeds hit the 300-epoch cap while still improving (best epochs 289 and 280).
+The only decision that could flip is `d_model` (Δ +0.005, all on T4, and 32 is simpler): treating the L4 gap as a
 fixed offset leaves Δ ≈ +0.001, so the rule still keeps 128, but only just.
 
 ![Ablation](results/figures/search/ablation.png)
@@ -174,7 +179,7 @@ floor at evaluation. Whether an augmentation preserves the label depends on the 
 | Train/test leakage: exact and near duplicates | 0 / 0 |
 | Leakage: time-shifted window overlap vs a phase-randomized surrogate null | indistinguishable (p99 0.922 vs 0.919): none |
 | Label shuffle (final model, permuted labels) | test 0.488 (chance) |
-| Determinism (same config and seed trained twice) | 100% identical test predictions |
+| Determinism (same config and seed trained twice) | 100% identical test predictions (near-deterministic: ~`1e-3` loss drift after ep 7; 1/721 val diff, 0.956 vs 0.957) |
 | 1-NN Euclidean on our data | 0.663 (UCR-reported ~0.665) |
 | Independent recomputation of all 45 test runs, means, votes, McNemar p and README numbers | 19/19 checks pass ([`docs/verification.md`](docs/verification.md)) |
 
@@ -190,7 +195,7 @@ floor at evaluation. Whether an augmentation preserves the label depends on the 
 | Page version, encoder removed (MLP on raw series) | 64,386 | 0.870 | ours, seed 42 |
 | Log-\|FFT\| + logistic regression | — | 0.902 | ours |
 | FCN / ResNet | — | 0.904 / 0.920 | Fawaz et al. 2019 (dl-4-tsc, 10 runs) |
-| InceptionTime / HIVE-COTE | — | 0.961 / 0.964 | published UCR results |
+| InceptionTime / HIVE-COTE | — | 0.961 / 0.964 | Ismail Fawaz et al. 2020 / Lines et al. 2018 |
 | **Ours: spectral-token Transformer (M8)** | **107,432** | **0.968 ± 0.003** (vote 0.973) | ours, 5 seeds |
 
 Published numbers come from other protocols (e.g. training on all 3,601 TRAIN series, where we hold out 20% for
@@ -202,9 +207,9 @@ We rebuilt the forecasting pipeline leak-free: a chronological 70/15/15 split, n
 period only, and windows that never cross a boundary ([`docs/jena_audit.md`](docs/jena_audit.md)). Findings:
 
 - All 18 `-9999` wind-speed rows fall in the **validation** period. Uncleaned, they give a linear model a 33 °C
-  validation RMSE.
-- Under the leak-free protocol the official LSTM scores **2.04 °C** test MAE (3 seeds) against **2.12 °C**
-  for ridge regression on the same windows: it barely beats a linear model, which the example never checks.
+  validation RMSE; the official example also leaks 78 training labels across the train/validation boundary.
+- Under the leak-free protocol the official LSTM (`clean_wv=False`) scores **2.04 °C** test MAE (3 seeds) against **2.12 °C**
+  for ridge regression (`clean_wv=True`; test has zero sentinels) on the same windows: it barely beats a linear model, which the example never checks.
 - The CSV's timestamps have 7 irregularities (gaps up to 74 h, two backward jumps), so 1.3% of row-offset windows
   had the wrong horizon. Protocol v2 drops them; the references moved by ≤ 0.013 °C and the LSTM by 0.029 °C.
 - Shuffling the training windows looked useless at the official constant learning rate: shuffled runs peaked at
@@ -226,7 +231,7 @@ token *is*. The official example's ~85% came from a pooling-axis quirk that bypa
 version cannot learn at all. Understanding it meant checking tensor shapes and running controls, not just reading code.
 
 **What improvement did you try, and what did you learn from it?**
-We tested 28 controlled stages (99 options) on the FordA Transformer and adopted 8, taking test accuracy from 0.516
+We tested 28 controlled stages (72 unique configurations) on the FordA Transformer and adopted 8, taking test accuracy from 0.516
 to 0.968 with 107k parameters. Three lessons:
 
 1. **Representation and optimisation matter more than capacity.** The decisive gains came from what a token is

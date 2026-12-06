@@ -78,7 +78,7 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
    mean validation accuracy is ≥ M8's − 0.002 (`MIN_GAIN`); otherwise M8 stays final.
 5. Test accuracy is reported for every ablation but is **not** an input to steps 1–4.
 
-**Outcome.** All seven rows ran on seeds 42–46 (split across the local GPU and Colab L4/T4 when the local GPU was busy; the per-run hardware is in the table). Step 3 keeps every component: Δ_C > 0 for six of them, and for depth (Δ = −0.003, p = 0.24) the ablated model with 4 blocks is not simpler. No reversion, so step 4 does not apply and **M8 is the final model**. Re-training M8 on Colab with its own seeds moved validation by −0.006 / −0.003, so Δ below ~0.005 on Colab rows is within hardware noise. The only decision a hardware gap could flip is `d_model`: its Δ (+0.005, all on T4) is about the size of the Colab − local gap, and 32 is the simpler option. Subtracting that gap as if it were a fixed offset leaves Δ ≈ +0.001, so the rule still keeps 128, but only just. Table: [`results/search/ablation_table.md`](../results/search/ablation_table.md).
+**Outcome.** All seven rows ran on seeds 42–46 (split across the local GPU and Colab L4/T4 when the local GPU was busy; the per-run hardware is in the table). Step 3 keeps every component: Δ_C > 0 for six of them, and for depth (Δ = −0.003, p = 0.24) the ablated model with 4 blocks is not simpler. No reversion, so step 4 does not apply and **M8 is the final model**. Re-training M8 on Colab L4 (Ada, TF32) with its own seeds moved validation by −0.006 / −0.003, so Δ below ~0.005 on Colab rows is within hardware noise. Note that T4 (Turing, no TF32) was not separately hardware-checked, and 2 of 5 `d_model=32` seeds hit the 300-epoch cap while still improving (best epochs 289 and 280). The only decision a hardware gap could flip is `d_model`: its Δ (+0.005, all on T4) is about the size of the L4 − local gap, and 32 is the simpler option. Subtracting that gap as if it were a fixed offset leaves Δ ≈ +0.001, so the rule still keeps 128, but only just. Table: [`results/search/ablation_table.md`](../results/search/ablation_table.md).
 
 ## 3. Theory-driven hypotheses (with the data checks that back them)
 
@@ -96,9 +96,9 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
 | Train/test leakage | Nearest-train-neighbour distance for every test series | 0 exact, 0 near duplicates (min distance 9.77 vs median 31.6) |
 | Test-set selection bias | Search code reads only `record["val"]`; leaderboard CSV omits test metrics | By construction |
 | Validation overfitting from many comparisons | 3-/5-seed confirmation; MIN_GAIN rule; final multi-seed test evaluation | Val 0.966 vs test 0.968 for the final model; val ≈ test at every milestone |
-| Seed luck | Mean ± sd over seeds; McNemar test on test predictions for the final comparison | Final: 0.968 ± 0.003 (5 seeds); M2, M7 significant |
+| Seed luck | Mean ± sd over seeds; paired t-test (and McNemar) on test predictions for the final comparison | Final: 0.968 ± 0.003 (5 seeds); M1, M2, M5, M7 significant on 5-seed paired t |
 | Label/evaluation bug | Label-shuffle control: final config trained on permuted labels must give ~50% | val 0.481 / test 0.488 |
-| GPU non-determinism | Re-train the identical (config, seed) and compare predictions | 100% identical test predictions (val 0.956 vs 0.957) |
+| GPU non-determinism | Re-train the identical (config, seed) and compare predictions | 100% identical test predictions (near-deterministic: ~`1e-3` loss drift after ep 7; val 0.956 vs 0.957) |
 | Data pipeline correctness | 1-NN Euclidean on our split vs the UCR-published value (~0.665) | `0.663`, consistent |
 | Class imbalance inflating accuracy | Class ratio train/val/test = 0.488 / 0.484 / 0.484; also report macro-F1 and ROC-AUC | Balanced |
 | Augmentation leaking into evaluation | Augmentation is a model layer that is the identity when `training=False` (unit-checked) | Verified |

@@ -26,7 +26,9 @@
       "roc_auc_mean": 0.49521898892129085,
       "epochs_mean": 31.4,
       "ensemble5_test_acc": 0.5159090909090909,
-      "mcnemar_vs_prev_seed42": null
+      "mcnemar_vs_prev_seed42": null,
+      "mcnemar_vs_prev_vote": null,
+      "paired_t_vs_prev": null
     },
     {
       "name": "M1",
@@ -51,6 +53,18 @@
         "a_only_correct": 195,
         "b_only_correct": 309,
         "p_value": 4.325372316707564e-07
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 199,
+        "b_only_correct": 323,
+        "p_value": 6.369340926327342e-08
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.08969696969696972,
+        "se": 0.001984212250561944,
+        "t": 45.20533006061567,
+        "p": 1.432112654873935e-06
       }
     },
     {
@@ -76,6 +90,18 @@
         "a_only_correct": 35,
         "b_only_correct": 478,
         "p_value": 1.6981905936414895e-100
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 32,
+        "b_only_correct": 473,
+        "p_value": 9.1328090861166e-102
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.3328787878787879,
+        "se": 0.0022293846923579215,
+        "t": 149.31419822691828,
+        "p": 1.2067490639742658e-08
       }
     },
     {
@@ -101,6 +127,18 @@
         "a_only_correct": 36,
         "b_only_correct": 26,
         "p_value": 0.25285439418811073
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 9,
+        "b_only_correct": 15,
+        "p_value": 0.30745625495910645
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.0024242424242424177,
+        "se": 0.0025957335907593622,
+        "t": 0.9339334486684452,
+        "p": 0.4032096051766129
       }
     },
     {
@@ -126,6 +164,18 @@
         "a_only_correct": 19,
         "b_only_correct": 37,
         "p_value": 0.022241389472860106
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 10,
+        "b_only_correct": 7,
+        "p_value": 0.629058837890625
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.00045454545454548523,
+        "se": 0.003376103023508665,
+        "t": 0.13463613265956917,
+        "p": 0.8994024282281994
       }
     },
     {
@@ -151,6 +201,18 @@
         "a_only_correct": 0,
         "b_only_correct": 3,
         "p_value": 0.25
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 4,
+        "b_only_correct": 5,
+        "p_value": 1.0
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.0027272727272726893,
+        "se": 0.0005138128775094975,
+        "t": 5.307910421576146,
+        "p": 0.0060547344611905874
       }
     },
     {
@@ -176,6 +238,18 @@
         "a_only_correct": 6,
         "b_only_correct": 8,
         "p_value": 0.79052734375
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 7,
+        "b_only_correct": 4,
+        "p_value": 0.548828125
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.0,
+        "se": 0.0009877579401822195,
+        "t": 0.0,
+        "p": 1.0
       }
     },
     {
@@ -201,6 +275,18 @@
         "a_only_correct": 25,
         "b_only_correct": 48,
         "p_value": 0.009542211425865477
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 14,
+        "b_only_correct": 48,
+        "p_value": 1.7428522601631996e-05
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.018333333333333358,
+        "se": 0.0022903358269440706,
+        "t": 8.0046485400331,
+        "p": 0.0013209750317652617
       }
     },
     {
@@ -226,13 +312,25 @@
         "a_only_correct": 13,
         "b_only_correct": 18,
         "p_value": 0.47312965989112854
+      },
+      "mcnemar_vs_prev_vote": {
+        "a_only_correct": 8,
+        "b_only_correct": 11,
+        "p_value": 0.6476058959960938
+      },
+      "paired_t_vs_prev": {
+        "n": 5,
+        "mean": 0.005454545454545445,
+        "se": 0.002528533222466458,
+        "t": 2.1571974637631253,
+        "p": 0.09719390331807694
       }
     }
   ],
   "literature": {
     "FCN (Fawaz et al. 2019)": 0.904,
     "ResNet (Fawaz et al. 2019)": 0.92,
-    "InceptionTime": 0.961,
-    "HIVE-COTE": 0.964
+    "InceptionTime (Ismail Fawaz et al. 2020)": 0.961,
+    "HIVE-COTE (Lines et al. 2018)": 0.964
   }
 }

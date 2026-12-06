@@ -12,4 +12,4 @@
 
 No component met the reversion criterion: **M8 is the final model.**
 
-Hardware check (M8 re-trained on Colab, same seed as its local run; Colab − local): seed 42 (L4): val -0.0055, test +0.0000, 98.5% identical test predictions; seed 43 (L4): val -0.0028, test +0.0030, 98.2% identical test predictions. A different GPU gives a different realization of the same seed, of about seed-noise size, so |Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware.
+Hardware check (M8 re-trained on Colab, same seed as its local run; Colab − local): seed 42 (L4): val -0.0055, test +0.0000, 98.5% identical test predictions; seed 43 (L4): val -0.0028, test +0.0030, 98.2% identical test predictions. A different GPU gives a different realization of the same seed, of about seed-noise size, so |Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware. Note: the hardware check used Colab L4 (Ada, TF32), whereas T4 (Turing, no TF32) was not separately checked, and 2 of 5 `d_model=32` seeds hit the 300-epoch cap while still improving (best epochs 289 and 280).

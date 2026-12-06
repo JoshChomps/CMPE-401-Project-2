@@ -299,9 +299,9 @@ def run_baseline(seed: int = 42, epochs: int = 10, batch_size: int = 256) -> dic
     ]
     plot_forecast_samples(
         sample_dicts,
-        delta_steps=int(future / step),
+        delta_steps=int((future + step) / step),
         save_path=FIGURES_DIR / "task1_jena_baseline_predictions.png",
-        title="Task 1B: Jena Climate LSTM +12h Temperature Forecasts (Validation Set)",
+        title="Task 1B: Jena Climate LSTM +13h Temperature Forecasts (Validation Set)",
     )
 
     print("\n=== Task 1B Summary ===")

@@ -123,8 +123,9 @@ def model_controls() -> dict:
     try:
         repeat = run(cfg, seed=42, tag="control_repeat")
     finally:
-        rep_path = RUNS_DIR / f"{config_hash(cfg)}_s42_repeat.json"
-        rep_path.write_text(path.read_text())
+        if path.exists():
+            rep_path = RUNS_DIR / f"{config_hash(cfg)}_s42_repeat.json"
+            rep_path.write_text(path.read_text())
         path.write_text(backup)
     agree = float(np.mean(np.array(ref["test"]["pred"]) == np.array(repeat["test"]["pred"])))
     return {

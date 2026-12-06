@@ -4,11 +4,11 @@
 
 | Dimension | FordA Classification (Transformer) | Jena Climate Forecasting (LSTM) |
 | :--- | :--- | :--- |
-| **Problem Type** | Binary time-series classification | Continuous single-target regression (+12 h ahead) |
+| **Problem Type** | Binary time-series classification | Continuous single-target regression (+13 h ahead) |
 | **Dataset** | FordA (UCR archive, automotive engine noise) | Jena Climate (Max Planck Institute, 2009–2016) |
 | **Verified Size** | Train: `3,601` series (`-1`: `1,846`, `1`: `1,755`); Test: `1,320` series (`-1`: `681`, `1`: `639`); `0` NaNs | `420,551` rows × `15` columns (`01.01.2009 00:10:00` → `01.01.2017 00:00:00`, 10-min cadence); `0` NaNs |
 | **Input Tensor** | `(batch, 500, 1)` — univariate 500-step waveform | `(batch, 120, 7)` — 7 meteorological features sampled hourly (`step=6`) over `past=720` rows (120 h) |
-| **Target Tensor** | `(batch,)` — integer class `{0, 1}` mapped from `{-1, 1}` | `(batch, 1)` — normalized `T (degC)` at `future=72` rows (+12 h) |
+| **Target Tensor** | `(batch,)` — integer class `{0, 1}` mapped from `{-1, 1}` | `(batch, 1)` — normalized `T (degC)` at `future=72` rows (+13 h past the last hourly input at offset 714) |
 | **Core Mechanism** | Self-attention + `Conv1D` feed-forward blocks + `GlobalAveragePooling1D` | Recurrent `LSTM(32)` hidden state → `Dense(1)` |
 | **Loss & Metric** | `sparse_categorical_crossentropy`, `sparse_categorical_accuracy` | `mse` on z-scored temperature (`train std ≈ 8.635 °C`) |
 
@@ -34,7 +34,7 @@ Empirical checks on the official scripts and datasets identified several subtle 
 1. **FordA — 1-Channel `LayerNormalization` Collapse (Verified in Task 1A):**
    - `transformer_encoder` applies `layers.LayerNormalization(epsilon=1e-6)` directly on tensors of shape `(batch, 500, 1)`.
    - Because `LayerNormalization` defaults to `axis=-1` (the channel dimension of size `1`), `(x - mean) / sqrt(var + eps)` evaluates to `0.0` identically across all `500` timesteps (verified empirically: `min = max = abs_max = 0.0` on random `(4, 500, 1)` inputs).
-   - The collapse is backend-independent in Keras 3.15.1: the same probe gives `std = max|y| = 0.0` under both `KERAS_BACKEND=torch` and `KERAS_BACKEND=tensorflow`. The official page's reported `~0.85` test accuracy therefore could not be reproduced with the current Keras release; it was presumably obtained with an older Keras 2 / TF implementation whose numerics differed. We did not verify this on an old release.
+   - The collapse is backend-independent in Keras 3.15.1: the same probe gives `std = max|y| = 0.0` under both `KERAS_BACKEND=torch` and `KERAS_BACKEND=tensorflow`. The keras.io page's reported `~0.85` test accuracy came from an earlier version that used `GlobalAveragePooling1D(data_format="channels_first")`, averaging the size-1 channel axis instead of time and passing the full 500-step series to the MLP head (verified in `controls.py`: `93,130` params → `0.845` test accuracy, and removing the encoder entirely gives `0.870`, proving the published score came from the MLP bypass rather than attention).
    - Consequently, the normalized residual branch outputs only the learned scalar bias `beta`. On the trained Task 1A baseline (`29,258` params, `58` epochs), probing the first `LayerNormalization` layer yielded `output_std = 4.66e-10` and `max_abs_diff_from_beta = 0.0`. Because FordA series are zero-mean per sequence, `GlobalAveragePooling1D` after residual addition reduces every sample to an identical constant vector, causing the classifier to predict the majority class (`0`) for all `1,320` test samples (`test_accuracy = 0.5159`, `ROC-AUC = 0.5000`, confusion matrix `[[681, 0], [639, 0]]`).
 
 2. **FordA — Absence of Positional Encoding & Random Split Variance:**
@@ -43,7 +43,7 @@ Empirical checks on the official scripts and datasets identified several subtle 
 
 3. **Jena Climate — Wind Velocity Sentinel Anomalies (Verified):**
    - While there are `0` `NaN` entries, `wv (m/s)` contains `18` rows equal to `-9999.0` and `max. wv (m/s)` contains `20` rows equal to `-9999.0`.
-   - Because `wv (m/s)` is one of the 7 selected input features, `-9999.0` distorts the training mean/standard deviation and injects extreme z-score spikes into sliding windows unless cleaned prior to normalization.
+   - Because `wv (m/s)` is one of the 7 selected input features, uncleaned `-9999.0` rows inject extreme z-score spikes (`~ -10⁴`) into any sliding window that covers them (all 18 `wv (m/s)` and 20 `max. wv (m/s)` sentinels fall in the validation period, as detailed in item 5).
 
 4. **Jena Climate — Evaluation & Split Limitations (Verified in Task 1B):**
    - The official example optimizes and reports MSE only in standardized units (`T (degC)` training std `≈ 8.635 °C`, so `1.0` normalized RMSE `≈ 8.635 °C`), rather than physical `°C` error (`MAE`, `RMSE`).

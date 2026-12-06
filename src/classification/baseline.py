@@ -235,7 +235,7 @@ def run_baseline(seed: int = 42, epochs: int = 150, batch_size: int = 64) -> dic
     )
     plot_confusion_matrix(
         cm,
-        ["Fault (-1 -> 0)", "Normal (1 -> 1)"],
+        ["Class -1\n(mapped 0)", "Class 1\n(mapped 1)"],
         FIGURES_DIR / "task1_forda_baseline_cm.png",
         f"FordA Baseline Confusion Matrix (Test Acc={results['test_metrics']['test_accuracy']:.4f})",
     )

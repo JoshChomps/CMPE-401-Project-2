@@ -10,6 +10,7 @@
     "config": "embed=patch_stft, d_model=128, patch_size=32, patch_stride=16, norm_layout=post, head_size=32, num_transformer_blocks=1, max_epochs=300, early_stopping_patience=30, aug_shift=True",
     "params": 107432,
     "budget": 300030,
+    "aug_count": 1,
     "val": [
       0.955617198335645,
       0.9805825242718447,
@@ -41,7 +42,7 @@
       },
       "hardware": "local",
       "params_without": 107432,
-      "simpler_without": false,
+      "simpler_without": true,
       "val_without": 0.9617198335644938,
       "test_without": 0.9624242424242425,
       "delta_val": {

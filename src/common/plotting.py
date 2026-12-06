@@ -126,7 +126,7 @@ def plot_forecast_samples(
     save_path: Path,
     title: str,
 ) -> None:
-    """Plot 5-panel temperature history, true +12h value, LSTM prediction, and persistence."""
+    """Plot 5-panel temperature history, true +13h (official offset) value, LSTM prediction, and persistence."""
     save_path.parent.mkdir(parents=True, exist_ok=True)
     n_samples = len(samples)
     fig, axes = plt.subplots(n_samples, 1, figsize=(10.5, 2.7 * n_samples), dpi=150)
@@ -138,10 +138,10 @@ def plot_forecast_samples(
         y_true = float(sample["true_degC"])
         y_pred = float(sample["pred_degC"])
         y_pers = float(sample["persistence_degC"])
-        time_steps = np.arange(-len(history), 0)
+        time_steps = np.arange(-len(history) + 1, 1)
 
         ax.plot(time_steps, history, ".-", markersize=3, linewidth=1.2, label="History (120h)")
-        ax.plot(delta_steps, y_true, "rx", markersize=9, markeredgewidth=2, label="True Future (+12h)")
+        ax.plot(delta_steps, y_true, "rx", markersize=9, markeredgewidth=2, label=f"True Future (+{delta_steps}h)")
         ax.plot(delta_steps, y_pred, "go", markersize=7, label="LSTM Prediction")
         ax.plot(delta_steps, y_pers, "k^", markersize=7, alpha=0.75, label="Persistence")
 

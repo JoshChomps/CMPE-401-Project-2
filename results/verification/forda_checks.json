@@ -65,7 +65,7 @@
       "detail": "45 runs"
     },
     {
-      "check": "baseline final.json mean/vote/McNemar reproduce",
+      "check": "baseline final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.5159,
@@ -75,7 +75,7 @@
       }
     },
     {
-      "check": "M1 final.json mean/vote/McNemar reproduce",
+      "check": "M1 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.6056,
@@ -85,7 +85,7 @@
       }
     },
     {
-      "check": "M2 final.json mean/vote/McNemar reproduce",
+      "check": "M2 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9385,
@@ -95,7 +95,7 @@
       }
     },
     {
-      "check": "M3 final.json mean/vote/McNemar reproduce",
+      "check": "M3 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9409,
@@ -105,7 +105,7 @@
       }
     },
     {
-      "check": "M4 final.json mean/vote/McNemar reproduce",
+      "check": "M4 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9414,
@@ -115,7 +115,7 @@
       }
     },
     {
-      "check": "M5 final.json mean/vote/McNemar reproduce",
+      "check": "M5 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9441,
@@ -125,7 +125,7 @@
       }
     },
     {
-      "check": "M6 final.json mean/vote/McNemar reproduce",
+      "check": "M6 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9441,
@@ -135,7 +135,7 @@
       }
     },
     {
-      "check": "M7 final.json mean/vote/McNemar reproduce",
+      "check": "M7 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9624,
@@ -145,7 +145,7 @@
       }
     },
     {
-      "check": "M8 final.json mean/vote/McNemar reproduce",
+      "check": "M8 final.json mean/vote/McNemar/paired-t reproduce",
       "pass": true,
       "detail": {
         "mean": 0.9679,
@@ -185,6 +185,9 @@
       "sd": 0.0,
       "vote": 0.5159090909090909,
       "mcnemar": null,
+      "mcnemar_vote": null,
+      "paired_t_mean": null,
+      "paired_t_se": null,
       "params": 29258,
       "val_mean": 0.5067961165048545
     },
@@ -193,6 +196,9 @@
       "sd": 0.004436833474044352,
       "vote": 0.6098484848484849,
       "mcnemar": 4.325372316707592e-07,
+      "mcnemar_vote": 6.36934092632729e-08,
+      "paired_t_mean": 0.08969696969696972,
+      "paired_t_se": 0.001984212250561944,
       "params": 543922,
       "val_mean": 0.6097087378640775
     },
@@ -201,6 +207,9 @@
       "sd": 0.0009877579401822408,
       "vote": 0.943939393939394,
       "mcnemar": 1.698190593641489e-100,
+      "mcnemar_vote": 9.132809086116597e-102,
+      "paired_t_mean": 0.3328787878787879,
+      "paired_t_se": 0.0022293846923579215,
       "params": 543922,
       "val_mean": 0.9292649098474343
     },
@@ -209,6 +218,9 @@
       "sd": 0.005989162235167394,
       "vote": 0.9484848484848485,
       "mcnemar": 0.2528543941881108,
+      "mcnemar_vote": 0.30745625495910645,
+      "paired_t_mean": 0.0024242424242424177,
+      "paired_t_se": 0.0025957335907593622,
       "params": 140134,
       "val_mean": 0.934257975034674
     },
@@ -217,6 +229,9 @@
       "sd": 0.002046856982743376,
       "vote": 0.9462121212121212,
       "mcnemar": 0.022241389472860112,
+      "mcnemar_vote": 0.629058837890625,
+      "paired_t_mean": 0.00045454545454548523,
+      "paired_t_se": 0.003376103023508665,
       "params": 550150,
       "val_mean": 0.9364771151178918
     },
@@ -225,6 +240,9 @@
       "sd": 0.0018086873312595766,
       "vote": 0.946969696969697,
       "mcnemar": 0.25,
+      "mcnemar_vote": 1.0,
+      "paired_t_mean": 0.0027272727272726893,
+      "paired_t_se": 0.0005138128775094975,
       "params": 550150,
       "val_mean": 0.9406380027739252
     },
@@ -233,6 +251,9 @@
       "sd": 0.0032319286375305247,
       "vote": 0.9446969696969697,
       "mcnemar": 0.79052734375,
+      "mcnemar_vote": 0.548828125,
+      "paired_t_mean": 0.0,
+      "paired_t_se": 0.0009877579401822195,
       "params": 88710,
       "val_mean": 0.9409153952843272
     },
@@ -241,6 +262,9 @@
       "sd": 0.0034963578058225257,
       "vote": 0.9704545454545455,
       "mcnemar": 0.009542211425865475,
+      "mcnemar_vote": 1.7428522601631996e-05,
+      "paired_t_mean": 0.018333333333333358,
+      "paired_t_se": 0.0022903358269440706,
       "params": 107432,
       "val_mean": 0.9617198335644938
     },
@@ -249,6 +273,9 @@
       "sd": 0.0031962156226862043,
       "vote": 0.9727272727272728,
       "mcnemar": 0.47312965989112854,
+      "mcnemar_vote": 0.6476058959960938,
+      "paired_t_mean": 0.005454545454545445,
+      "paired_t_se": 0.002528533222466458,
       "params": 107432,
       "val_mean": 0.9656033287101249
     }

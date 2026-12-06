@@ -99,6 +99,7 @@ rng = np.random.default_rng(0)
 spec = np.fft.rfft(x_te, axis=1)
 phase = np.exp(1j * rng.uniform(0, 2 * np.pi, spec.shape))
 phase[:, 0] = 1
+phase[:, -1] = rng.choice([-1.0, 1.0], size=len(spec))
 surr = np.fft.irfft(np.abs(spec) * phase, n=500, axis=1)
 null, _ = best_match(surr)
 # Copy test on the strongest real matches: Pearson correlation over the OVERLAPPING
@@ -134,6 +135,7 @@ for st in state["stages"]:
         milestones.append((f"M{k}", st["winner"]))
 
 recomputed, prev = {}, None
+prev_accs, prev_vote = None, None
 for name, h in milestones:
     accs, preds = [], []
     for s in (42, 43, 44, 45, 46):
@@ -144,17 +146,30 @@ for name, h in milestones:
             check(f"{name} s{s} stored accuracy matches recomputation", False, [acc, r["test"]["acc"]])
         accs.append(acc)
         preds.append(p)
-    vote = float(((np.mean(preds, 0) > 0.5).astype(int) == y01).mean())
+    vote_arr = (np.mean(preds, 0) > 0.5).astype(int)
+    vote = float((vote_arr == y01).mean())
     p42 = preds[0]
     mc = None
+    mc_vote = None
+    pt_mean = None
+    pt_se = None
     if prev is not None:
         b = int(((prev == y01) & (p42 != y01)).sum())
         c = int(((prev != y01) & (p42 == y01)).sum())
         mc = mcnemar_exact(b, c)
+        bv = int(((prev_vote == y01) & (vote_arr != y01)).sum())
+        cv = int(((prev_vote != y01) & (vote_arr == y01)).sum())
+        mc_vote = mcnemar_exact(bv, cv)
+        diffs = np.asarray(accs) - np.asarray(prev_accs)
+        pt_mean = float(diffs.mean())
+        pt_se = float(diffs.std(ddof=1) / math.sqrt(len(diffs)))
     recomputed[name] = {"mean": float(np.mean(accs)), "sd": float(np.std(accs, ddof=1)), "vote": vote,
-                        "mcnemar": mc, "params": r["params"], "val_mean": float(np.mean(
+                        "mcnemar": mc, "mcnemar_vote": mc_vote, "paired_t_mean": pt_mean, "paired_t_se": pt_se,
+                        "params": r["params"], "val_mean": float(np.mean(
                             [json.loads((RUNS / f"{h}_s{s}.json").read_text())["val"]["acc"] for s in (42, 43, 44, 45, 46)]))}
     prev = p42
+    prev_accs = accs
+    prev_vote = vote_arr
 check("all 45 stored test accuracies reproduce from raw predictions",
       not any(c["check"].endswith("matches recomputation") and not c["pass"] for c in checks), "45 runs")
 
@@ -163,7 +178,18 @@ for row in final:
     rc = recomputed[row["name"]]
     ok = abs(rc["mean"] - row["test_acc_mean"]) < 1e-9 and abs(rc["vote"] - row["ensemble5_test_acc"]) < 1e-9
     mc_ok = row["mcnemar_vs_prev_seed42"] is None or abs(rc["mcnemar"] - row["mcnemar_vs_prev_seed42"]["p_value"]) < 1e-6 * max(1, rc["mcnemar"])
-    check(f"{row['name']} final.json mean/vote/McNemar reproduce", ok and mc_ok,
+    mv = row.get("mcnemar_vs_prev_vote")
+    mv_ok = (mv is None and rc["mcnemar_vote"] is None) or (
+        mv is not None and rc["mcnemar_vote"] is not None
+        and abs(rc["mcnemar_vote"] - mv["p_value"]) < 1e-6 * max(1, rc["mcnemar_vote"])
+    )
+    pt = row.get("paired_t_vs_prev")
+    pt_ok = (pt is None and rc["paired_t_mean"] is None) or (
+        pt is not None and rc["paired_t_mean"] is not None
+        and abs(rc["paired_t_mean"] - pt["mean"]) < 1e-9
+        and abs(rc["paired_t_se"] - pt["se"]) < 1e-9
+    )
+    check(f"{row['name']} final.json mean/vote/McNemar/paired-t reproduce", ok and mc_ok and mv_ok and pt_ok,
           {"mean": round(rc["mean"], 4), "sd": round(rc["sd"], 4), "vote": round(rc["vote"], 4),
            "mcnemar_p": None if rc["mcnemar"] is None else float(f"{rc['mcnemar']:.2g}")})
 

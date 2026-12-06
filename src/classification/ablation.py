@@ -19,6 +19,7 @@ import json
 import sys
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -58,12 +59,17 @@ def hardware(gpus: list[str]) -> str:
     return next(iter(counts)) if len(counts) == 1 else ", ".join(f"{g} ×{n}" for g, n in counts.items())
 
 
+def aug_count(cfg: dict) -> int:
+    return int(bool(cfg["aug_shift"])) + int(bool(cfg["aug_scale"])) + int(bool(cfg["aug_jitter"])) + int(bool(cfg["aug_flip"]))
+
+
 def stats_for(cfg: dict, tag: str) -> dict:
     recs = [run(cfg, seed=s, tag=tag) for s in SEEDS]
     budget = cfg["max_epochs"] * 1000 + cfg["early_stopping_patience"]
     return {
         "params": recs[0]["params"],
         "budget": budget,
+        "aug_count": aug_count(cfg),
         "val": [r["val"]["acc"] for r in recs],
         "test": [r["test"]["acc"] for r in recs],
         "gpus": [gpu_label(r) for r in recs],
@@ -103,7 +109,7 @@ def main() -> None:
         a = stats_for({**m8, **override}, "ablation")
         dv = paired_t(np.array(full["val"]) - np.array(a["val"]))
         dt = paired_t(np.array(full["test"]) - np.array(a["test"]))
-        simpler = a["params"] < full["params"] or a["budget"] < full["budget"]
+        simpler = a["params"] < full["params"] or a["budget"] < full["budget"] or a["aug_count"] < full["aug_count"]
         if dv["mean"] > 0:
             decision = "keep"
         elif simpler:
@@ -172,7 +178,9 @@ def main() -> None:
             f"seed {h['seed']} ({h['gpu']}): val {h['d_val']:+.4f}, test {h['d_test']:+.4f}, "
             f"{h['pred_agreement']:.1%} identical test predictions" for h in hw)
             + ". A different GPU gives a different realization of the same seed, of about seed-noise size, so "
-              "|Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware."]
+              "|Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware. "
+              "Note: the hardware check used Colab L4 (Ada, TF32), whereas T4 (Turing, no TF32) was not separately checked, "
+              "and 2 of 5 `d_model=32` seeds hit the 300-epoch cap while still improving (best epochs 289 and 280)."]
     (RESULTS_DIR / "search" / "ablation_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
@@ -183,12 +191,13 @@ def main() -> None:
     for yi, r in zip(y, allrows):
         for d, off, color, lab in ((r["delta_val"], 0.12, BLUE, "validation (decides)"),
                                    (r["delta_test"], -0.12, ORANGE, "test (reported only)")):
-            ax.errorbar(d["mean"], yi + off, xerr=d["se"] or 0, fmt="o", ms=5, color=color, capsize=2,
+            ax.errorbar(d["mean"] * 100, yi + off, xerr=(d["se"] or 0) * 100, fmt="o", ms=5, color=color, capsize=2,
                         label=lab if yi == y[0] else None)
     ax.axvline(0, color=MUTED, linewidth=1)
-    ax.set_xscale("symlog", linthresh=0.01)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.5))
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter("%+.1f pp"))
     ax.set_yticks(y, [r["component"] for r in allrows], fontsize=8)
-    ax.set_xlabel("Accuracy lost when the component is removed (M8 − ablated; symlog; ± SE over 5 paired seeds)",
+    ax.set_xlabel("Accuracy lost when component is removed (M8 − ablated; ± SE over 5 paired seeds)",
                   color=INK)
     ax.set_title("Leave-one-out ablation of the final FordA model", color=INK, fontsize=11, loc="left")
     style(ax)

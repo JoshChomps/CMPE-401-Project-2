@@ -9,6 +9,7 @@ references under it. The §3 table is reproduced by `python -m src.forecasting.r
 | Issue | Evidence | Consequence |
 | :--- | :--- | :--- |
 | No test split | Data split 71.5% train / 28.5% validation; early stopping and reporting both use validation | Reported numbers are selection-biased |
+| Train-to-val label boundary leakage | Official script slices `y_train = features.iloc[past+future : past+future+train_split]`, extending 78 rows into `val_data` | 78 training windows use targets from the validation period (`engine.py` keeps windows strictly inside each split) |
 | Only normalized MSE reported | `1.0` normalized RMSE ≈ 8.6 °C | Hard to interpret physically |
 | Uncleaned `-9999` wind-speed sentinels | 18 rows, 13 Jul 2015 09:10–12:00, all in the **validation** period | Training statistics are clean, but validation windows carry z-scores near −10⁴; a ridge regression on uncleaned windows scores **33.3 °C** validation RMSE |
 | No linear reference | Only persistence/diurnal naive forecasts are compared | Cannot tell whether the LSTM learns more than a linear map |
@@ -33,8 +34,7 @@ validation MAE only; test reported.
 | Ridge regression on the 120 × 7 window | v2 | 2.174 | 2.824 | **2.118** | 2.706 | sentinels cleaned; v1: 2.187 / 2.120 |
 | Official `LSTM(32)`, 10 epochs | v2 | 2.142 | 2.761 | **2.043** | 2.593 | seeds 42–44 (2.059 / 2.019 / 2.050); v1: 2.174 / 2.072 |
 
-Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by 0.029 °C, more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the 0.029 °C shift is smaller than the spread between v2 seeds (0.040 °C: 2.019–2.059). Under protocol v2 the official LSTM beats ridge regression by only **0.075 °C** test MAE. Most of what it does is linear in the
-inputs, which the official example cannot reveal because it never compares against a linear model.
+Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by 0.029 °C, more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the 0.029 °C shift is smaller than the spread between v2 seeds (0.040 °C: 2.019–2.059). Under protocol v2 the official LSTM (`clean_wv=False`) beats ridge regression (`clean_wv=True`) by only **0.075 °C** test MAE. (On validation, `clean_wv=False` slightly penalizes the LSTM due to the 18 validation sentinels; on test there are zero sentinels, so the test comparison is exact. Notice also that test MAE is ~0.1–0.3 °C lower than val MAE across *all* forecasters including persistence because each 15% chronological slice covers ~1.2 years with different seasonal/winter mixes.) Most of what the LSTM does is linear in the inputs, which the official example cannot reveal because it never compares against a linear model.
 
 ## 4. Exploratory search stages (protocol v1, archived; validation MAE, lower is better)
 

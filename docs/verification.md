@@ -19,7 +19,7 @@ deliberately re-implements every check with different code paths.
 | Train/validation split is a partition of TRAIN (2,880 / 721) | pass |
 | **No shifted-copy leakage** between TEST and TRAIN | pass (see §2) |
 | All 45 stored test accuracies (9 milestones × 5 seeds) reproduce from raw predictions | pass |
-| Every milestone's mean, 5-seed vote and McNemar p reproduce | pass (9 / 9) |
+| Every milestone's mean, 5-seed vote, McNemar p, and paired-t stats reproduce | pass (9 / 9) |
 | Every number in the README Task 2 table (params, val, test mean ± sd) matches | pass |
 | README headline (`0.968 ± 0.003`) matches the final milestone | pass |
 | Label-shuffle control inside the 99% chance band (0.465–0.536) | pass (0.488) |
