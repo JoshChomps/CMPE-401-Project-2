@@ -18,6 +18,23 @@ After tracking that down and fixing it, I worked through a set of multi-seed, va
 that bring the model to **96.8% test accuracy** (well past a classical 90.2% spectral baseline and in line
 with published FordA numbers). All leakage, label-shuffle, determinism, and independent recomputation checks pass.
 
+### The models at work
+
+**FordA.** Each series is 500 samples of engine noise, and the label says whether a fault is present. The final
+model (committed weights, seed 42) classifies held-out test series. The examples were picked at random with a fixed
+seed: three correct ones per class and three of its 41 errors. The classes are not separable by eye. The model's
+median confidence is 99.9% on the series it gets right and 83% on the ones it gets wrong, though a quarter of its
+errors are still made at 95% confidence or more.
+
+<p align="center"><img src="results/figures/showcase/forda_predictions.png" width="900" alt="Final FordA model predictions on random test series"></p>
+
+**Jena Climate.** Each forecast predicts the temperature 13 h ahead from the previous 120 h of weather readings.
+This plot shows the first two weeks of the held-out test period. All three models follow the daily cycle but
+miss the sharp night-time drops. In this stretch the official LSTM also overshoots several daytime peaks. Over the
+full test set, ridge regression beats it, 2.12 °C MAE against 2.38 °C (§6).
+
+<p align="center"><img src="results/figures/showcase/jena_forecast.png" width="900" alt="Jena 13-hour-ahead forecasts against the actual temperature"></p>
+
 ---
 
 ## Contents
@@ -440,6 +457,7 @@ Downloads FordA, Jena Climate and the two official Keras example scripts into `d
 | Task 2 search, controls, final 5-seed test, figures, audit, ablation | `scripts/run_pipeline.ps1 -Only forda` | `results/search/`, `results/figures/search/` |
 | Independent checks | `scripts/run_pipeline.ps1 -Only verify` | `results/verification/`, `docs/verification.md` |
 | Jena protocol audit | `scripts/run_pipeline.ps1 -Only jena` | `results/forecast_search/` |
+| Prediction figures at the top of this README | `python -m src.showcase` | `results/figures/showcase/` |
 
 Run `python` from `.venv`, from the repository root. To run the pipeline script, use
 `powershell -ExecutionPolicy Bypass -File scripts/run_pipeline.ps1 -Only forda`. With no `-Only`, it runs
@@ -485,7 +503,8 @@ The other models (the baseline, M1–M7 and the ablation rows) are not committed
 │   ├── classification/   FordA: baseline, training engine, greedy search, controls,
 │   │                     final evaluation, decision audit, ablation, reporting, weight export
 │   ├── forecasting/      Jena: baseline, leak-free engine, protocol audit report
-│   └── common/           greedy-search core, statistics, plotting, utilities
+│   ├── common/           greedy-search core, statistics, plotting, utilities
+│   └── showcase.py       prediction figures from the committed weights and cached runs
 ├── scripts/
 │   ├── fetch_resources.py      download datasets and the official Keras examples
 │   ├── run_pipeline.ps1        resumable end-to-end pipeline
