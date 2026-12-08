@@ -1,6 +1,6 @@
 # Time-Series Deep Learning Benchmark: Transformer Classification & LSTM Forecasting
 
-**CMPE 401 · Instructor-defined Project 2** · Python 3.12 · Keras 3.15 (PyTorch backend)
+**Author:** Josh ([@JoshChomps](https://github.com/JoshChomps)) · **CMPE 401 · Instructor-defined Project 2** · Python 3.12 · Keras 3.15 (PyTorch backend)
 
 This project reproduces two official Keras time-series examples, works out why each behaves the way it does,
 and improves one of them under a controlled protocol that selects on validation data only:
@@ -9,7 +9,7 @@ and improves one of them under a controlled protocol that selects on validation 
 | :--- | :--- | :--- |
 | Keras example | [Transformer on FordA](https://keras.io/examples/timeseries/timeseries_classification_transformer/) | [LSTM on Jena Climate](https://keras.io/examples/timeseries/timeseries_weather_forecasting/) |
 | Role in this project | **Improvement task** (Task 2) | Reproduced, then audited |
-| Official result here | 0.516 test accuracy: it predicts one class for every series | 2.04 °C test MAE, only 0.08 °C better than a linear model |
+| Official result here | 0.516 test accuracy: it predicts one class for every series | 2.38 °C test MAE, worse than ridge regression (2.12 °C) |
 | Our result | **test accuracy `0.968 ± 0.003`** (5 seeds), 107k parameters | Leak-free protocol and fair baselines |
 
 **In short:** in current Keras, the official FordA Transformer cannot learn at all. A one-channel
@@ -29,9 +29,10 @@ published FordA results. Leakage, label-shuffle, determinism and independent-rec
 5. [Task 3: Benchmark summary](#5-task-3-benchmark-summary)
 6. [Extra: Jena Climate protocol audit](#6-extra-jena-climate-protocol-audit)
 7. [Task 4: Reflection](#7-task-4-reflection)
-8. [Reproducing the results](#8-reproducing-the-results)
-9. [Repository layout](#9-repository-layout)
-10. [Documentation and references](#10-documentation-and-references)
+8. [Limitations](#8-limitations)
+9. [Reproducing the results](#9-reproducing-the-results)
+10. [Repository layout](#10-repository-layout)
+11. [Documentation and references](#11-documentation-and-references)
 
 **Where each assignment requirement is answered**
 
@@ -41,7 +42,22 @@ published FordA results. Leakage, label-shuffle, determinism and independent-rec
 | Task 2: at least three meaningful modifications to one baseline | [§4](#4-task-2-improving-the-forda-transformer): 8 modifications adopted out of 28 controlled stages |
 | Task 3: benchmark-style summary | [§5](#5-task-3-benchmark-summary) |
 | Task 4: the two reflection questions | [§7](#7-task-4-reflection) |
-| Source code, how to reproduce the trained models, results | [§8](#8-reproducing-the-results), [§9](#9-repository-layout), `results/` |
+| Source code, trained models, results | [§9](#9-reproducing-the-results), [§10](#10-repository-layout), `models/`, `results/` |
+
+<details>
+<summary><b>Where each learning objective is covered</b></summary>
+
+| Objective | Section |
+| :--- | :--- |
+| 1. Classification vs forecasting | [§1](#1-the-two-problems) |
+| 2. Transformer vs LSTM | [§1](#1-the-two-problems), [§7](#7-task-4-reflection) |
+| 3. Reproduce and run the official examples | [§3](#3-task-1-reproducing-the-baselines) |
+| 4. Explain the dataset, inputs, outputs, training and metrics | [§1](#1-the-two-problems), [`docs/architecture.md`](docs/architecture.md) |
+| 5. A small benchmark through controlled changes | [§4](#4-task-2-improving-the-forda-transformer), [§5](#5-task-3-benchmark-summary) |
+| 6. A reasonable improvement to one baseline | [§4](#4-task-2-improving-the-forda-transformer) |
+| 7. A clean README-style project on GitHub | this README, [§10](#10-repository-layout) |
+
+</details>
 
 ---
 
@@ -72,9 +88,10 @@ Tensor shapes, preprocessing and pipeline diagrams are in [`docs/architecture.md
    of optimizer made no measurable difference.
 4. **Single-seed gains are mostly noise.** A paired audit of our own decisions found four of eight adoptions within
    seed noise. A pre-registered leave-one-out ablation then confirmed the final model.
-5. **The Jena LSTM works, but barely beats ridge regression** (2.04 vs 2.12 °C test MAE). The official example
-   cannot show this because it has no test split and no linear baseline. Its validation period also contains 18
-   uncleaned `-9999` sensor readings.
+5. **A linear model beats the official Jena LSTM** (ridge regression 2.12 vs LSTM 2.38 °C test MAE). The official
+   example cannot show this because it has no test split and no linear baseline. Shuffling the training windows,
+   which the example never does, brings the same LSTM to 2.03 °C. Its validation period also contains 18 uncleaned
+   `-9999` sensor readings.
 
 ---
 
@@ -269,8 +286,9 @@ Jena Climate, +13 h temperature, leak-free protocol from [§6](#6-extra-jena-cli
 | :--- | :---: | :---: |
 | Persistence (temperature now) | 4.25 °C | 5.46 °C |
 | 24 h diurnal naive (temperature 24 h before the target) | 2.51 °C | 3.26 °C |
+| Official `LSTM(32)`, 3 seeds | 2.38 °C | 3.03 °C |
 | Ridge regression on the 120 × 7 window | 2.12 °C | 2.71 °C |
-| Official `LSTM(32)`, 3 seeds | **2.04 °C** | **2.59 °C** |
+| Official `LSTM(32)` with training windows shuffled every epoch, 3 seeds | **2.03 °C** | **2.57 °C** |
 
 ---
 
@@ -284,8 +302,12 @@ period only, and windows that never cross a split boundary. Details are in
 - **Corrupt readings sit in validation.** All 18 `-9999` wind-speed rows fall in the official validation period.
   Left uncleaned, they push a linear model's validation RMSE to 33 °C. The official split also leaks 78 training
   labels across the train/validation boundary.
-- **The LSTM is barely non-linear.** Under the clean protocol it beats ridge regression by only 0.08 °C test MAE.
-  The example never compares against a linear model, so it cannot show this.
+- **A linear model beats the official LSTM.** Under the clean protocol, ridge regression scores 2.12 °C test MAE and
+  the official LSTM 2.38 °C. The example never compares against a linear model, so it cannot show this.
+- **Training order matters more than the model.** The official pipeline feeds training windows in chronological
+  order. Shuffling them every epoch brings the same LSTM to 2.03 °C, ahead of ridge. (An earlier version of our
+  engine let Keras shuffle the batch order by default, which made the official LSTM look better than it is. We
+  found and fixed this; all Jena numbers here come from the corrected engine.)
 - **The timestamps are irregular.** There are 7 irregularities (gaps of up to 74 h and two backward jumps), so 1.3%
   of windows had the wrong forecast horizon. The final protocol drops them. This moved the reference models by at
   most 0.013 °C.
@@ -323,7 +345,27 @@ went from 0.516 to 0.968 with 107k parameters. Three lessons:
 
 ---
 
-## 8. Reproducing the results
+## 8. Limitations
+
+- **Greedy search misses some interactions.** It changes one axis at a time. The ablation found one interaction it
+  could not see (depth × tokenizer), and `ff_dim` was not re-tested after spectral tokens were added.
+- **Each seed has one train/validation split.** Splits from different seeds overlap, so the paired t-tests slightly
+  understate the variance (Nadeau & Bengio, 2003). The strong results are also backed by the ablation.
+- **Validation is used for early stopping and for selection,** which makes validation scores optimistic. Validation
+  and test agree at every milestone, so the effect is small.
+- **We train on 80% of the FordA training set.** Published results train on all of it, so the comparison in §5 is
+  context, not a controlled comparison.
+- **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise.
+- **The Jena LSTM was audited, not improved.** Its numbers come from one chronological split and 3 seeds.
+- **Timings are indicative.** The local GPU was shared with unrelated jobs, so parameter counts are the reliable
+  measure of cost.
+
+Every unusual choice and remaining threat to validity is listed with its evidence in
+[`docs/design_decisions.md`](docs/design_decisions.md).
+
+---
+
+## 9. Reproducing the results
 
 ### Environment
 
@@ -369,15 +411,28 @@ everything. On other platforms, run the `python -m …` steps listed inside the 
 
 ### Trained models
 
-Weight files are not committed (they are gitignored binaries), but every model in this README can be regenerated
-exactly:
+**The final model's weights are committed.** [`models/forda_m8/`](models/forda_m8/) holds M8's weights for all five
+seeds (42–46) and a manifest with the full configuration. Scoring them needs only the FordA data:
+
+```powershell
+.venv/Scripts/python.exe -m src.classification.export --score
+```
+
+It rebuilds the model, loads each seed's weights, scores the 1,320 test series, and checks each accuracy against the
+saved run. `python -m src.classification.export` retrains the five seeds and saves the weights again.
+
+The committed weights come from a fresh retraining with the same seeds, because the original runs saved
+predictions, not weights. They score **0.967 ± 0.003** test accuracy (5-seed vote 0.973), against 0.968 ± 0.003
+reported. Seed 42 reproduces its reported predictions exactly; the other seeds agree on 98.5–99.9% of test series,
+which is the GPU's run-to-run non-determinism.
+
+The other models (the baseline, M1–M7 and the ablation rows) are not committed, but can be regenerated exactly:
 
 - **The search caches every `(config, seed)` run** under `results/search/runs/`: configuration, metrics, full
   training history and test predictions. Re-running any step reuses the cache, and the pipeline can be stopped and
   resumed.
-- **The committed [`results/search/state.json`](results/search/state.json)** records every stage's decision, so
-  the milestone models M1–M8 are fully specified by the configs in
-  [`results/search/final_table.md`](results/search/final_table.md).
+- **Every milestone's configuration** is listed in [`results/search/final_table.md`](results/search/final_table.md),
+  and the committed [`results/search/state.json`](results/search/state.json) records every stage's decision.
 - **Cost.** One M8 seed trains in 7–23 minutes on the laptop GPU. The whole FordA track (280 runs, including the
   ablation) took about 17 GPU-hours.
 - **Fresh clones.** The run cache is not committed, so `final`, `report`, `decisions` and `verify_forda.py` on a
@@ -387,12 +442,12 @@ exactly:
 
 ---
 
-## 9. Repository layout
+## 10. Repository layout
 
 ```text
 ├── src/
 │   ├── classification/   FordA: baseline, training engine, greedy search, controls,
-│   │                     final evaluation, decision audit, ablation, reporting
+│   │                     final evaluation, decision audit, ablation, reporting, weight export
 │   ├── forecasting/      Jena: baseline, leak-free engine, protocol audit report
 │   └── common/           greedy-search core, statistics, plotting, utilities
 ├── scripts/
@@ -401,6 +456,7 @@ exactly:
 │   ├── verify_forda.py         independent recomputation and README cross-check
 │   ├── test_data_pipeline.py   data and training pipeline tests
 │   └── colab_ablation.py       Colab runner for ablation rows
+├── models/forda_m8/      final model weights (5 seeds) and manifest
 ├── reference/keras_official/   unmodified official example scripts and notebooks
 ├── results/
 │   ├── metrics/            Task 1 baseline metrics
@@ -411,7 +467,7 @@ exactly:
 └── docs/                   methodology, audits, design decisions, full search log
 ```
 
-## 10. Documentation and references
+## 11. Documentation and references
 
 **Project documentation** ([index](docs/README.md)):
 [assignment](docs/project_spec.md) ·

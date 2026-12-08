@@ -14,6 +14,8 @@ data/
 *.keras
 *.pt
 *.pth
+# ...except the committed weights of the final FordA model (src/classification/export.py)
+!models/forda_m8/*.weights.h5
 
 # Jupyter checkpoints
 .ipynb_checkpoints/

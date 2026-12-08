@@ -41,5 +41,5 @@ signal) unless marked *test*.
 | Normalization from the training period only | Using later periods' statistics leaks information |
 | Target = temperature 13 h after the last observed input (official offset) | The official code labels row `s + past + future`; the last input row is `s + past − step`, i.e. 78 rows = 13 h. We keep the official definition and state it explicitly |
 | MAE and RMSE in °C, selection on validation MAE | The official example reports only normalized MSE (1.0 ≈ 8.6 °C); MAE in °C is interpretable, and the test split is read only for reporting |
-| Ridge regression as a required reference | A 7-variable linear model already reaches 2.12 °C test MAE, so beating persistence alone is not evidence of a useful LSTM |
+| Ridge regression as a required reference | A linear model on the same window reaches 2.12 °C test MAE and beats the official LSTM (2.38 °C), so beating persistence alone is not evidence of a useful LSTM |
 | Drop windows that span a timestamp irregularity (protocol v2) | The CSV has 7 irregular steps; row-offset windows across them had wrong horizons (1.3% of windows, ≤ 0.013 °C MAE impact). v2 requires every step in a window to be 10 min and versions the run hash so v1 and v2 runs never mix |

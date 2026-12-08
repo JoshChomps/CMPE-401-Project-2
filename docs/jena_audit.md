@@ -21,22 +21,30 @@ references under it. The §3 table is reproduced by `python -m src.forecasting.r
 Chronological 70 / 15 / 15 train / validation / test split; normalization statistics from the training
 period only; windows built inside each split so none crosses a boundary; **protocol v2:** every step from
 a window's first input row to its label row must be exactly 10 minutes, which drops the 1.3% of windows
-that span one of the 7 timestamp irregularities (3,960 train, 792 validation, 792 test windows). The
-protocol version is part of each run's hash, so v1 and v2 runs never mix; MAE and RMSE in °C; selection on
+that span one of the 7 timestamp irregularities (3,960 train, 792 validation, 792 test windows).
+**Protocol v3:** training batches are fed in chronological order, as in the official `tf.data` pipeline, unless a
+run sets `shuffle`. Up to v2, `model.fit` shuffled the order of our `PyDataset` batches every epoch (Keras'
+default `shuffle=True`), so the "official" LSTM was partly shuffled and scored 2.04 °C test MAE. The
+protocol version is part of each run's hash, so runs from different versions never mix; MAE and RMSE in °C; selection on
 validation MAE only; test reported.
 
 ## 3. References and the official model under this protocol
 
 | Forecaster | Protocol | Val MAE (°C) | Val RMSE | **Test MAE (°C)** | Test RMSE | Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| Persistence (last observed T) | v2 | 4.544 | 5.833 | 4.246 | 5.460 | v1: 4.554 / 4.236 |
-| 24 h diurnal naive | v2 | 2.613 | 3.431 | 2.509 | 3.264 | T exactly 24 h before the target |
-| Ridge regression on the 120 × 7 window | v2 | 2.174 | 2.824 | **2.118** | 2.706 | sentinels cleaned; v1: 2.187 / 2.120 |
-| Official `LSTM(32)`, 10 epochs | v2 | 2.142 | 2.761 | **2.043** | 2.593 | seeds 42–44 (2.059 / 2.019 / 2.050); v1: 2.174 / 2.072 |
+| Persistence (last observed T) | v3 | 4.544 | 5.833 | 4.246 | 5.460 | v1: 4.554 / 4.236 |
+| 24 h diurnal naive | v3 | 2.613 | 3.431 | 2.509 | 3.264 | T exactly 24 h before the target |
+| Ridge regression on the 120 × 7 window | v3 | 2.174 | 2.824 | **2.118** | 2.706 | sentinels cleaned; v1: 2.187 / 2.120 |
+| Official `LSTM(32)`, 10 epochs, chronological batches | v3 | 2.419 | 3.086 | **2.383** | 3.030 | seeds 42–44 (2.387 / 2.402 / 2.361); all 3 seeds ran the full 10 epochs |
+| Same, training windows shuffled every epoch | v3 | 2.141 | 2.763 | **2.027** | 2.570 | seeds 42–44 (2.032 / 2.041 / 2.009); early stopping at epoch 6–7 |
 
-Moving from v1 to v2 changed the references by ≤ 0.013 °C and the official LSTM by 0.029 °C, more than the references because v2 also changes the LSTM training set (3,960 corrupted windows removed, 390 of them with a label before their last input); the 0.029 °C shift is smaller than the spread between v2 seeds (0.040 °C: 2.019–2.059). Under protocol v2 the official LSTM (`clean_wv=False`) beats ridge regression (`clean_wv=True`) by only **0.075 °C** test MAE. (On validation, `clean_wv=False` slightly penalizes the LSTM due to the 18 validation sentinels; on test there are zero sentinels, so the test comparison is exact. Notice also that test MAE is ~0.1–0.3 °C lower than val MAE across *all* forecasters including persistence because each 15% chronological slice covers ~1.2 years with different seasonal/winter mixes.) Most of what the LSTM does is linear in the inputs, which the official example cannot reveal because it never compares against a linear model.
+The references do not depend on training order, so v2 → v3 leaves them unchanged (v1 → v2 moved them by ≤ 0.013 °C). Trained as the official example trains it, in chronological order, the official LSTM (`clean_wv=False`) is **0.265 °C worse** than ridge regression (`clean_wv=True`) on test MAE and only 0.126 °C better than the 24 h diurnal naive forecast. Shuffling the training windows every epoch is worth 0.356 °C and puts the same model 0.091 °C ahead of ridge. The old v2 number (2.043, with Keras shuffling batch order) sits close to the shuffled row, as expected. (On validation, `clean_wv=False` slightly penalizes the LSTM due to the 18 validation sentinels; on test there are zero sentinels, so the test comparison is exact. Notice also that test MAE is ~0.1–0.3 °C lower than val MAE across *all* forecasters including persistence because each 15% chronological slice covers ~1.2 years with different seasonal/winter mixes.) The official example cannot reveal either result: it never compares against a linear model and never shuffles its training windows.
 
 ## 4. Exploratory search stages (protocol v1, archived; validation MAE, lower is better)
+
+These runs predate the v3 fix, so Keras shuffled the batch order of every run, including the "official"
+incumbent. J02 therefore compared window-level shuffling against an already batch-shuffled model, which is why
+its gain was small; §3 measures the real effect of shuffling (0.356 °C test MAE).
 
 | Stage | Option | Seeds | Val MAE | Decision / note |
 | :--- | :--- | :---: | :---: | :--- |

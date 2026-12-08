@@ -8,6 +8,10 @@ Protocol (identical for every run, deliberately stricter than the official examp
   * protocol v2: windows never span a timestamp irregularity. The CSV has 7 non-10-minute
     steps (5 gaps up to 74 h, 2 backward jumps); row-offset windows across one have the
     wrong horizon, so every step from the first input row to the label row must be 10 min;
+  * protocol v3: training batches are fed in chronological order unless `shuffle` is set,
+    as in the official tf.data pipeline. Up to v2, `fit` silently shuffled the order of the
+    PyDataset's batches every epoch (Keras' default `shuffle=True`), so the "official" runs
+    were partly shuffled;
   * target = temperature at row s + past + future for a window starting at row s,
     sampled every `step` rows -> 13 h after the last observation (official definition);
   * selection metric = validation MAE in degC; test metrics stored for reporting only.
@@ -38,7 +42,7 @@ OFFICIAL_FEATURES = [
 ]
 TEMP = "T (degC)"
 SPLITS = (0.70, 0.85)  # train end, val end (fractions of rows)
-PROTOCOL_VERSION = 2  # v1 (archived) built windows across timestamp irregularities
+PROTOCOL_VERSION = 3  # v1 (archived): windows across timestamp irregularities; v2: Keras shuffled batch order
 
 BASE_CONFIG: dict = {
     # data
@@ -236,6 +240,7 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
         epochs=full["max_epochs"],
         callbacks=callbacks,
         verbose=verbose,
+        shuffle=False,  # WindowDataset shuffles windows itself when cfg["shuffle"]; otherwise keep the official order
     )
     train_time = time.perf_counter() - t0
     hist = {k: [float(v) for v in vals] for k, vals in history.history.items()}

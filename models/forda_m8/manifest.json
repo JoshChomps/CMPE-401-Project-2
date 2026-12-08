@@ -1,0 +1,87 @@
+{
+  "model": "M8",
+  "params": 107432,
+  "config": {
+    "embed": "patch_stft",
+    "d_model": 128,
+    "embed_kernel": 7,
+    "patch_size": 32,
+    "patch_stride": 16,
+    "pos_encoding": "none",
+    "norm_layout": "post",
+    "head_size": 32,
+    "num_heads": 4,
+    "ff_dim": 4,
+    "num_transformer_blocks": 1,
+    "dropout": 0.25,
+    "pooling": "gap",
+    "mlp_units": [
+      128
+    ],
+    "mlp_dropout": 0.4,
+    "optimizer": "adam",
+    "weight_decay": 0.0,
+    "learning_rate": 0.0001,
+    "lr_schedule": "constant",
+    "label_smoothing": 0.0,
+    "batch_size": 64,
+    "max_epochs": 300,
+    "early_stopping_patience": 30,
+    "aug_shift": true,
+    "aug_scale": 0.0,
+    "aug_jitter": 0.0,
+    "aug_flip": false,
+    "shuffle_labels": false
+  },
+  "environment": {
+    "python_version": "3.12.0",
+    "keras_version": "3.15.1",
+    "keras_backend": "torch",
+    "keras_backend_env": "torch",
+    "torch_version": "2.14.1+cu126",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "seeds": {
+    "42": {
+      "file": "seed42.weights.h5",
+      "best_epoch": 183,
+      "val_acc": 0.957004160887656,
+      "test_acc": 0.968939393939394,
+      "reported_test_acc": 0.968939393939394,
+      "test_predictions_identical_to_reported_run": 1.0
+    },
+    "43": {
+      "file": "seed43.weights.h5",
+      "best_epoch": 136,
+      "val_acc": 0.9791955617198336,
+      "test_acc": 0.9636363636363636,
+      "reported_test_acc": 0.9636363636363636,
+      "test_predictions_identical_to_reported_run": 0.9848484848484849
+    },
+    "44": {
+      "file": "seed44.weights.h5",
+      "best_epoch": 102,
+      "val_acc": 0.9625520110957004,
+      "test_acc": 0.9643939393939394,
+      "reported_test_acc": 0.9659090909090909,
+      "test_predictions_identical_to_reported_run": 0.996969696969697
+    },
+    "45": {
+      "file": "seed45.weights.h5",
+      "best_epoch": 89,
+      "val_acc": 0.9597780859916782,
+      "test_acc": 0.9681818181818181,
+      "reported_test_acc": 0.968939393939394,
+      "test_predictions_identical_to_reported_run": 0.9992424242424243
+    },
+    "46": {
+      "file": "seed46.weights.h5",
+      "best_epoch": 179,
+      "val_acc": 0.9653259361997226,
+      "test_acc": 0.9719696969696969,
+      "reported_test_acc": 0.9719696969696969,
+      "test_predictions_identical_to_reported_run": 0.9954545454545455
+    }
+  }
+}

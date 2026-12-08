@@ -262,14 +262,18 @@ def load_run(cfg: dict, seed: int) -> dict | None:
     return json.loads(p.read_text()) if p.exists() else None
 
 
-def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
-    """Train/evaluate one (config, seed); returns the cached record if it exists."""
+def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2, save_weights_to: Path | None = None) -> dict:
+    """Train/evaluate one (config, seed); returns the cached record if it exists.
+
+    With `save_weights_to`, the run is always retrained, its weights are saved there, and the
+    run cache is left untouched (the caller compares the new record with the cached one).
+    """
     full = {**BASE_CONFIG, **cfg}
     unknown = set(cfg) - set(BASE_CONFIG)
     if unknown:
         raise KeyError(f"unknown config keys: {unknown}")
     cached = load_run(full, seed)
-    if cached is not None:
+    if cached is not None and save_weights_to is None:
         return cached
 
     wait_for_resources()  # shared machine: never start training into memory pressure
@@ -364,6 +368,10 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
         },
         "history": hist,
     }
+    if save_weights_to is not None:
+        Path(save_weights_to).parent.mkdir(parents=True, exist_ok=True)
+        model.save_weights(str(save_weights_to))
+        return record
     path = run_path(full, seed)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Atomic: a crash mid-write must not leave a truncated file that later counts as cached.
