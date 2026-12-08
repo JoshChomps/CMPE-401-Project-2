@@ -110,23 +110,14 @@ def data_controls() -> dict:
 
 
 def model_controls() -> dict:
-    from src.classification.engine import RUNS_DIR, config_hash, run
+    from src.classification.engine import config_hash, run
     from src.classification.search import load_state
 
     cfg = load_state()["incumbent"]
     shuffled = run({**cfg, "shuffle_labels": True}, seed=42, tag="control_shuffle")
     ref = run(cfg, seed=42, tag="control_ref")
-    # Determinism: retrain the identical (config, seed) under a temporary file name.
-    path = RUNS_DIR / f"{config_hash(cfg)}_s42.json"
-    backup = path.read_text()
-    path.unlink()
-    try:
-        repeat = run(cfg, seed=42, tag="control_repeat")
-    finally:
-        if path.exists():
-            rep_path = RUNS_DIR / f"{config_hash(cfg)}_s42_repeat.json"
-            rep_path.write_text(path.read_text())
-        path.write_text(backup)
+    # Determinism: retrain the identical (config, seed) without reading or touching the run cache.
+    repeat = run(cfg, seed=42, tag="control_repeat", fresh=True)
     agree = float(np.mean(np.array(ref["test"]["pred"]) == np.array(repeat["test"]["pred"])))
     return {
         "config_hash": config_hash(cfg),

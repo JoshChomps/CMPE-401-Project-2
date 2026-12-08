@@ -52,7 +52,7 @@ Empirical checks on the official scripts and datasets identified several subtle 
 
 5. **Jena Climate — Sentinel Location (Verified in the Jena audit):**
    - All 18 `wv (m/s) = -9999` rows (rows `343,578`–`343,595`, 13 Jul 2015 09:10–12:00) lie in the official **validation** segment, so they never affect the training mean/std but appear inside every validation window that covers them as z-scores of about `-10⁴`.
-   - A ridge regression on uncleaned windows scores a validation RMSE of `33.3 °C` (MAE `4.96 °C`) because the linear map passes the outlier straight through; after linear interpolation of the sentinels it scores `2.17 °C` val / `2.12 °C` test MAE (protocol v2). All references in the Jena audit use cleaned data.
+   - A ridge regression on uncleaned windows scores a validation RMSE of `33.3 °C` (MAE `4.96 °C`) because the linear map passes the outlier straight through; after linear interpolation of the sentinels it scores `2.17 °C` val / `2.12 °C` test MAE (protocols v2 and v3; ridge does not depend on training order). All references in the Jena audit use cleaned data.
 
 ## 4. Why the Official FordA Transformer Cannot Learn — Factor Diagnostic
 

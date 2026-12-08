@@ -44,24 +44,22 @@ LITERATURE = {
 
 
 def milestones(state: dict) -> list[tuple[str, dict, str]]:
-    out = []
-    cfgs = {}
-    for st in state["stages"]:
-        for c in st["candidates"]:
-            cfgs[c["hash"]] = c
-    first = state["stages"][0]
-    # Recover configs from the cached seed-42 runs.
-    from src.classification.engine import RUNS_DIR
+    """Rebuild every milestone's config from `state.json` alone, so this works on a fresh clone.
 
-    def cfg_of(h: str) -> dict:
-        return json.loads((RUNS_DIR / f"{h}_s42.json").read_text())["config"]
+    Each adopted stage's winner is the previous incumbent plus that candidate's `delta`; the
+    recorded config hashes confirm every step of the replay.
+    """
+    from src.classification.engine import BASE_CONFIG, config_hash
 
-    out.append(("baseline", cfg_of(first["incumbent_before"]), "Official Keras baseline"))
-    k = 0
+    cfg = dict(BASE_CONFIG)
+    out = [("baseline", cfg, "Official Keras baseline")]
     for st in state["stages"]:
+        assert config_hash(cfg) == st["incumbent_before"], f"replay diverged before {st['stage']}"
         if st["changed"]:
-            k += 1
-            out.append((f"M{k}", cfg_of(st["winner"]), f"{st['stage']}: {cfgs[st['winner']]['label']}"))
+            winner = next(c for c in st["candidates"] if c["hash"] == st["winner"])
+            cfg = {**cfg, **winner["delta"]}
+            assert config_hash(cfg) == st["winner"], f"replay diverged at {st['stage']}"
+            out.append((f"M{len(out)}", cfg, f"{st['stage']}: {winner['label']}"))
     return out
 
 

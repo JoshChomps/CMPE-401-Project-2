@@ -80,19 +80,14 @@ def forda() -> None:
 
 
 def jena() -> None:
-    from sklearn.linear_model import Ridge
-
-    from src.forecasting.engine import BASE_CONFIG, WindowDataset, _raw, label_index, prepare, run, window_starts
+    from src.forecasting.engine import BASE_CONFIG, WindowDataset, _raw, fit_ridge, label_index, prepare, run, window_starts
 
     # the audit's seed-42 runs: read from the run cache, or trained (2–3 GPU-minutes each) if absent
     lstm = run(dict(BASE_CONFIG), seed=42, tag="official")["test"]
     shuf = run({**BASE_CONFIG, "shuffle": True}, seed=42, tag="official_shuffled")["test"]
-    # ridge exactly as in naive_baselines(): cleaned wind speed, every 6th training window
-    cfg = {**BASE_CONFIG, "clean_wv": True}
+    cfg = {**BASE_CONFIG, "clean_wv": True}  # the ridge reference uses cleaned wind speed, as in naive_baselines()
     data = prepare(cfg)
-    tr = window_starts(data, "train", cfg)[::6]
-    xtr, ytr = WindowDataset(data, tr, {**cfg, "batch_size": len(tr)}, shuffle=False)[0]
-    ridge = Ridge(alpha=1.0).fit(xtr.reshape(len(xtr), -1), ytr.ravel())
+    ridge = fit_ridge(data, cfg)
     s = window_starts(data, "test", cfg)[: 14 * 24 * 6 : 6]
     xs, ys = WindowDataset(data, s, {**cfg, "batch_size": len(s)}, shuffle=False)[0]
     denorm = lambda v: v * data["t_std"] + data["t_mean"]  # noqa: E731
@@ -109,9 +104,10 @@ def jena() -> None:
     fig, ax = plt.subplots(figsize=(12, 4.8), dpi=150)
     ax.plot(when, y, color=INK, linewidth=2.0, label="Actual temperature")
     for label, p, color, full_mae in series:
+        seed_note = " (seed 42)" if "LSTM" in label else ""
         mae = np.mean(np.abs(p - y))
         ax.plot(when, p, color=color, linewidth=1.3,
-                label=f"{label}: MAE {mae:.2f} °C on these 14 days, {full_mae:.2f} °C on the full test set")
+                label=f"{label}: MAE {mae:.2f} °C on these 14 days, {full_mae:.2f} °C on the full test set{seed_note}")
     ax.set_ylabel("temperature 13 h ahead (°C)")
     ax.xaxis.set_major_locator(mdates.DayLocator(interval=2))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b %Y"))

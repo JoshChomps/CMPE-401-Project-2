@@ -61,7 +61,7 @@ def export() -> None:
 def score() -> None:
     manifest = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
     _, _, x_test, y_test, n_classes = load_forda(seed=42)  # the test set does not depend on the seed
-    probs = []
+    probs, mismatches = [], 0
     for seed, info in manifest["seeds"].items():
         model = build_model(manifest["config"], x_test.shape[1:], n_classes, seed=int(seed))
         model.load_weights(str(OUT / info["file"]))
@@ -69,11 +69,14 @@ def score() -> None:
         probs.append(p)
         acc = float(np.mean(p.argmax(1) == y_test))
         ok = abs(acc - info["test_acc"]) < 1e-9
+        mismatches += not ok
         print(f"seed {seed}: test accuracy {acc:.4f} (saved run {info['test_acc']:.4f}) {'OK' if ok else 'MISMATCH'}")
     accs = [float(np.mean(p.argmax(1) == y_test)) for p in probs]
     votes = (np.stack([p.argmax(1) for p in probs]).mean(0) > 0.5).astype(int)
     print(f"{manifest['model']} ({manifest['params']:,} params): test accuracy {np.mean(accs):.4f} ± {np.std(accs, ddof=1):.4f} "
           f"over {len(accs)} seeds; 5-seed majority vote {np.mean(votes == y_test):.4f}")
+    if mismatches:
+        sys.exit(f"{mismatches} seed(s) do not reproduce their saved test accuracy")
 
 
 def main() -> None:

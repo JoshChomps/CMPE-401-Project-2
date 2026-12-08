@@ -49,7 +49,7 @@ its overlapping (non-wrapped) segment (max Pearson `0.973`, below the `0.99` cop
 leakage.** The high correlations come from the shared engine spectrum, not from copied windows. The lesson:
 a leakage statistic needs a null model that matches the signal's spectral structure.
 
-## 3. Data and training pipeline tests (`scripts/test_data_pipeline.py`): 18 / 18 pass
+## 3. Data and training pipeline tests (`scripts/test_data_pipeline.py`): 19 / 19 pass
 
 Targeted tests compare the real pipeline with small independent re-implementations:
 
@@ -63,3 +63,4 @@ Targeted tests compare the real pipeline with small independent re-implementatio
 | Keras `EarlyStopping(restore_best_weights=True)` restores the best epoch even when `max_epochs` is reached | verified in the Keras 3.15.1 source (`on_train_end`) |
 | Jena: train-period normalization, no window crosses a split, official offsets (label = row s + 792), 13 h horizon, delta target round-trips, sentinels removed, time features periodic | pass |
 | Jena: no window spans a timestamp irregularity (7 in the CSV) | pass after the protocol v2 fix: 0 spanning windows; every kept window covers exactly 132 h ([`jena_audit.md`](jena_audit.md)) |
+| Jena protocol v3: windows stay in chronological order unless a run sets `shuffle`, and `fit` is called with `shuffle=False` | pass |

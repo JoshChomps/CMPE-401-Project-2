@@ -138,5 +138,25 @@ midnight = np.where((ts.dt.hour == 0) & (ts.dt.minute == 0))[0][:3]
 dc = c2["x"][midnight, c2["columns"].index("day_cos")]
 check("time-of-day features: cos phase identical at every midnight", np.allclose(dc, dc[0], atol=1e-3), f"{dc.round(4)}")
 
+# Protocol v3: Keras' fit(shuffle=True) default had silently reshuffled our PyDataset batches; the
+# official tf.data pipeline trains in chronological order. Guard both halves of the fix.
+import ast  # noqa: E402
+import inspect  # noqa: E402
+
+from src.forecasting import engine as jena_engine  # noqa: E402
+
+s = window_starts(d, "train", cfg)[:12]
+ordered = WindowDataset(d, s, {**cfg, "batch_size": 3}, shuffle=False, seed=42)
+shuffled = WindowDataset(d, s, {**cfg, "batch_size": 3}, shuffle=True, seed=42)
+ordered.on_epoch_end()
+shuffled.on_epoch_end()
+fit_kw = {k.arg: k.value for node in ast.walk(ast.parse(inspect.getsource(jena_engine.run)))
+          if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "fit" for k in node.keywords}
+check("Jena v3: windows stay in order without `shuffle` and are permuted with it; fit(shuffle=False)",
+      np.array_equal(ordered.order, np.arange(len(s))) and not np.array_equal(shuffled.order, np.arange(len(s)))
+      and isinstance(fit_kw.get("shuffle"), ast.Constant) and fit_kw["shuffle"].value is False
+      and JB["shuffle"] is False and jena_engine.PROTOCOL_VERSION == 3,
+      f"shuffled order {shuffled.order.tolist()}; fit(shuffle={ast.unparse(fit_kw['shuffle']) if 'shuffle' in fit_kw else 'missing'})")
+
 print(f"\n{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

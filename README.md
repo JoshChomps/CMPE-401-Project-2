@@ -244,12 +244,17 @@ from the ablation:
   yet in M8 the official layout trains fine too (0.960) because later architectural changes also cleared the
   optimization stall.
 - **Depth behaves differently with spectral tokens.** On waveform-only tokens, adding blocks hurt validation;
-  with fused spectral tokens, 4 blocks actually edged ahead slightly, though still within noise and at 2.9× the
-  parameters, so the pre-registered rule keeps 1 block.
+  with fused spectral tokens, 4 blocks edged ahead (Δ val −0.003, p = 0.24). That row ran on a Colab L4, which
+  scored M8 itself about 0.004 lower than the local GPU did, so on local hardware 4 blocks may lead by more. It also
+  costs 2.9× the parameters, and the pre-registered rule keeps the simpler model, so M8 keeps 1 block.
 
 Full ablation figures, test deltas, and a note on which rows ran on Colab GPUs are in
 [`results/search/ablation_table.md`](results/search/ablation_table.md). Re-training M8 on a Colab L4 moved
-validation accuracy by 0.003–0.006, so differences that small are within hardware noise.
+validation accuracy by 0.003–0.006, so differences that small are within hardware noise. The paired t-tests on
+those rows pair a local M8 run with an ablation run on another GPU, so their p-values include the hardware
+difference; that matters most for the training-budget row (p = 0.043, 3 of 5 seeds on a T4, which was not
+hardware-checked). The decisions do not rest on these p-values: the rule keeps a component when its mean Δ is
+positive.
 
 ### The final model (M8)
 
@@ -305,7 +310,7 @@ Looking at the four regions (`TN`, `FP`, `FN`, `TP`) tells you more than headlin
 | Train/test leakage: exact and near-duplicate series | 0 / 0 |
 | Leakage: overlap of time-shifted windows vs a phase-randomized null | Indistinguishable (p99 0.922 vs 0.919) |
 | Label shuffle (final model trained on permuted labels) | Test 0.488: chance, as expected |
-| Determinism (same config and seed trained twice) | 100% identical test predictions |
+| Determinism (same config and seed trained twice) | Near-deterministic: seed 42 gave 100% identical test predictions (val 0.956 vs 0.957); re-exported seeds 43–46 agree on 98.5–99.9% (§9) |
 | 1-NN Euclidean sanity check | 0.663 (UCR reports ~0.665) |
 | Independent recomputation of all 45 test runs, means, votes, p-values and this README's tables | 19/19 checks pass ([`docs/verification.md`](docs/verification.md)) |
 
@@ -408,7 +413,9 @@ from 0.516 to 0.968 with 107k parameters. A few main takeaways from going throug
   and test agree at every milestone, so the effect is small.
 - **I train on 80% of the FordA training set.** Most published FordA benchmarks train on all 3,601 series, so the
   literature rows in §5 are reference points rather than an apples-to-apples benchmark.
-- **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise.
+- **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise,
+  and their paired p-values mix hardware with the ablation. The `d_model` row (all on a T4) is the only decision
+  that a hardware offset could flip; see §4.
 - **The Jena LSTM was audited, not improved.** Its numbers come from one chronological split and 3 seeds.
 - **Timings are indicative.** The local GPU was shared with unrelated jobs, so parameter counts are the reliable
   measure of cost.
@@ -480,7 +487,7 @@ predictions, not weights. They score **0.967 ± 0.003** test accuracy (5-seed vo
 reported. Seed 42 reproduces its reported predictions exactly; the other seeds agree on 98.5–99.9% of test series,
 which is the GPU's run-to-run non-determinism.
 
-The other models (the baseline, M1–M7 and the ablation rows) are not committed, but can be regenerated exactly:
+The other models (the baseline, M1–M7 and the ablation rows) are not committed, but can be regenerated to within the same run-to-run noise:
 
 - **The search caches every `(config, seed)` run** under `results/search/runs/`: configuration, metrics, full
   training history and test predictions. Re-running any step reuses the cache, and the pipeline can be stopped and

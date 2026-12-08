@@ -291,10 +291,17 @@ def run(cfg: dict, seed: int = 42, tag: str = "", verbose: int = 2) -> dict:
     return record
 
 
-def naive_baselines() -> dict:
-    """Persistence, 24h-diurnal, and ridge regression on the same windows/splits."""
+def fit_ridge(data: dict, cfg: dict):
+    """The ridge reference: Ridge(alpha=1) on the flattened windows, every 6th training window."""
     from sklearn.linear_model import Ridge
 
+    tr = window_starts(data, "train", cfg)[::6]
+    xtr, ytr = WindowDataset(data, tr, {**cfg, "batch_size": len(tr)}, shuffle=False)[0]
+    return Ridge(alpha=1.0).fit(xtr.reshape(len(xtr), -1), ytr.ravel())
+
+
+def naive_baselines() -> dict:
+    """Persistence, 24h-diurnal, and ridge regression on the same windows/splits."""
     # All 18 wv=-9999 sentinel rows (343578-343595) fall in the VALIDATION segment: train
     # statistics are clean, but uncleaned val windows carry z-scores of ~-10^4, which a
     # linear model passes straight through (val RMSE 33 degC). Baselines use cleaned data.
@@ -302,10 +309,7 @@ def naive_baselines() -> dict:
     data = prepare(cfg)
     out = {}
     starts = {k: window_starts(data, k, cfg) for k in data["bounds"]}
-    tr = starts["train"][::6]
-    ds_tr = WindowDataset(data, tr, {**cfg, "batch_size": len(tr)}, shuffle=False)
-    xtr, ytr = ds_tr[0]
-    ridge = Ridge(alpha=1.0).fit(xtr.reshape(len(xtr), -1), ytr.ravel())
+    ridge = fit_ridge(data, cfg)
     for split in ("val", "test"):
         s = starts[split]
         y = data["t"][label_index(s, cfg)]
