@@ -20,10 +20,10 @@ hypotheses about sequence modelling rather than tuning noise.
 | :--- | :--- | :--- |
 | Data | Official UCR `FordA_TRAIN` (3,601) / `FordA_TEST` (1,320) | Standard benchmark split; enables literature comparison |
 | Validation | TRAIN permuted with the run seed, last 20% held out (2,880 / 721) | Byte-identical to the official `validation_split=0.2` |
-| Training | Up to 150 epochs, `EarlyStopping(val_loss, patience=10, restore_best_weights)` | Official protocol, unchanged for every variant |
+| Training | Up to 150 epochs, `EarlyStopping(val_loss, patience=10, restore_best_weights)` | Official protocol for every variant until stage S17, which tested the training budget itself and adopted 300 epochs / patience 30 for all later stages |
 | Selection metric | Validation accuracy at the restored epoch | Test set must never drive a decision |
 | Test set | Evaluated after every run, **stored but never read by the search code** | Reported post hoc only |
-| Seeds | Screen with seed 42; finalists re-run with seeds 43 and 44 | Each seed = new init **and** new train/val split |
+| Seeds | Screen with seed 42; finalists re-run with seeds 43–44 (Round 1) or 43–46 (Rounds 2–3) | Each seed = new init **and** new train/val split |
 | Caching | Runs keyed by `(sha1(config), seed)` | Resumable; identical configs are never re-trained |
 
 ### Greedy coordinate search
@@ -33,8 +33,8 @@ Each stage changes **one design axis** around the current best configuration (th
 
 1. Screen every option (incumbent included) with seed 42, on the same split.
 2. Options within **0.015** of the best screen score (~1.3 binomial standard errors
-   on 721 validation series) and the incumbent are re-run with seeds 43 and 44.
-3. The option with the highest 3-seed mean validation accuracy wins, **unless** its
+   on 721 validation series) and the incumbent are re-run with seeds 43 and 44 (43–46 in Rounds 2–3).
+3. The option with the highest multi-seed mean validation accuracy wins, **unless** its
    gain over the incumbent is < 0.002, in which case the incumbent is kept: a change
    has to earn its place.
 
@@ -108,7 +108,8 @@ so the final model is settled by a **leave-one-out ablation** of M8 under this r
 ## 5. Known limitations
 
 * **Greedy ≠ global.** Coordinate search can miss interactions (e.g. LR × batch size).
-  A second pass re-tests early axes under the final configuration.
+  Round 2 re-tests early axes under the repaired model, and the leave-one-out ablation re-tests every
+  adopted component in the final model; interactions such as depth × tokenizer still surfaced only there.
 * **Wall-clock time is indicative only.** The GPU (RTX 4060 Laptop) was shared with
   unrelated jobs during the search; parameter counts are the reliable cost measure.
 * **TF32 matmul** is enabled for all search runs (not for the Task 1 baseline run).

@@ -4,7 +4,7 @@ Index of project documentation for the CMPE 401 Time Series Modelling Benchmark 
 
 ## Documents
 
-- [Project Specification](project_spec.md) — Official task breakdown, objectives, dataset/example sources, and required reflection questions.
+- [Project Specification](project_spec.md) — Paraphrased summary of the assignment: tasks, objectives, dataset/example sources, and required reflection questions.
 - [Architecture & Baseline Diagnostics](architecture.md) — Comparison of sequence classification vs. forecasting, tensor shapes, preprocessing pipelines, evaluation metrics, and verified baseline findings.
 - [Experiment Plan](experiment_plan.md) — Controlled benchmark design covering baseline reproduction, hyperparameter/architecture modifications, and advanced verification tracks.
 - [Search Methodology & Red-Team Checklist](search_methodology.md) — Task 2 protocol: validation-only greedy coordinate search, multi-seed confirmation, Occam step, theory-driven hypotheses, and legitimacy controls.

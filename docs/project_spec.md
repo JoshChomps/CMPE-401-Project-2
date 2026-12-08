@@ -1,5 +1,8 @@
 # Project Specification (CMPE 401 Project 2)
 
+A paraphrased summary of the instructor's handout (not committed: course material). Where this summary
+adds detail the handout does not ask for, it is marked *(our addition)*.
+
 ## 1. Title & Scope
 
 **Understand, Organize Time Series Modelling Benchmark for Classification and Forecasting**
@@ -16,8 +19,8 @@ This project benchmarks, reproduces, analyzes, and improves two official Keras t
 3. Reproduce and execute both official Keras examples cleanly.
 4. Explain dataset structure, model inputs/outputs, training loops, and evaluation metrics.
 5. Perform controlled benchmarks by varying hyperparameters or architectural choices.
-6. Implement at least three meaningful improvements to one of the two baselines.
-7. Present results, comparisons, and reflections in a clean repository with a structured `README.md`.
+6. Make a reasonable improvement to one of the two baselines (Task 2 asks for at least three meaningful modifications).
+7. Organize results and baselines into a clean README-style project on GitHub.
 
 ## 3. Official Resources
 
@@ -33,18 +36,21 @@ Local copies of both `.py` scripts and `.ipynb` notebooks are fetched reproducib
 ### Task 1 — Reproduce the Baseline
 For **both** provided examples:
 - Execute the code end-to-end successfully.
-- Train the baseline models and save checkpoints/metrics.
-- Record training dynamics, validation behavior, test/evaluation metrics, and observations.
+- Train the provided baseline models.
+- Record the observations. *(Our addition: training curves, validation behaviour and test/evaluation metrics.)*
 
 ### Task 2 — Improvement Task
-Choose **at least one** of the two baselines and apply **at least three meaningful modifications** under controlled experimental conditions. Example axes include:
-- Transformer: number of encoder blocks, attention head size (`key_dim`), number of heads, dropout rates, feed-forward dimension, positional encoding, or normalization layout.
-- LSTM: hidden state size, stacked LSTM layers, input sequence length / history window, learning rate, or batch size.
+Choose **one** of the two baselines and make **at least three meaningful modifications**. The handout's examples:
+- Transformer: number of Transformer blocks, attention head size or number of heads, dropout.
+- LSTM: hidden size, stacking two LSTM layers, input sequence length.
+- Either: different batch sizes or learning rates.
+
+*(Our addition: every modification is tested under controlled, validation-only conditions; see `search_methodology.md`.)*
 
 ### Task 3 — Benchmark / README Organization
-Organize baselines, controlled variations, metrics, figures, and architectural reflections into a clear benchmark-style `README.md` backed by `docs/`.
+Organize the project and its reflection into a structured, benchmark-style summary (here: `README.md`, backed by `docs/`).
 
 ### Task 4 — Required Reflection Questions
-Provide clear, evidence-backed answers in the summary:
+Answer both questions in the summary:
 1. *Which model did you find easier to understand and why?*
 2. *What improvement did you try, and what did you learn from it?*
