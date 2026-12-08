@@ -2,8 +2,8 @@
 
 **Author:** Josh ([@JoshChomps](https://github.com/JoshChomps)) · **CMPE 401 · Instructor-defined Project 2** · Python 3.12 · Keras 3.15 (PyTorch backend)
 
-This project reproduces two official Keras time-series examples, works out why each behaves the way it does,
-and improves one of them under a controlled protocol that selects on validation data only:
+This project reproduces two official Keras time-series examples, looks into why each behaves the way it does,
+and improves the FordA Transformer through controlled validation-only experiments:
 
 | | **Classification** | **Forecasting** |
 | :--- | :--- | :--- |
@@ -12,11 +12,11 @@ and improves one of them under a controlled protocol that selects on validation 
 | Official result here | 0.516 test accuracy: it predicts one class for every series | 2.38 °C test MAE, worse than ridge regression (2.12 °C) |
 | My result | **test accuracy `0.968 ± 0.003`** (5 seeds), 107k parameters | Leak-free protocol and fair baselines |
 
-**In short:** in current Keras, the official FordA Transformer cannot learn at all. A one-channel
-`LayerNormalization` outputs zeros, so the model always predicts the majority class. I diagnosed why, fixed it,
-and then improved the model step by step. Each change was tested on several seeds before it was adopted. The
-final model reaches **96.8% test accuracy**, above a classical spectral baseline (90.2%) and in the range of
-published FordA results. Leakage, label-shuffle, determinism and independent-recomputation checks all pass.
+**Summary:** In current Keras, the official FordA Transformer doesn't learn at all—a one-channel
+`LayerNormalization` collapses to zeros, so the network just predicts the majority class for every sample.
+After tracking that down and fixing it, I worked through a set of multi-seed, validation-only improvements
+that bring the model to **96.8% test accuracy** (well past a classical 90.2% spectral baseline and in line
+with published FordA numbers). All leakage, label-shuffle, determinism, and independent recomputation checks pass.
 
 ---
 
@@ -63,8 +63,9 @@ published FordA results. Leakage, label-shuffle, determinism and independent-rec
 
 ## 1. The two problems
 
-The two examples differ in two ways. One **classifies** a whole series, the other **forecasts** a future value.
-One uses **attention** over the whole sequence, the other a **recurrent** hidden state.
+The two examples cover opposite sides of sequence modelling: FordA **classifies** an entire recording using
+self-attention over the sequence, while Jena Climate **forecasts** a single future temperature using a
+recurrent hidden state.
 
 | | FordA: classification | Jena Climate: forecasting |
 | :--- | :--- | :--- |
@@ -78,20 +79,22 @@ Tensor shapes, preprocessing and pipeline diagrams are in [`docs/architecture.md
 
 ## 2. Key findings
 
-1. **The official FordA Transformer does not learn.** `LayerNormalization` over a single channel computes
-   `(x − mean)/std` over one value, which is always 0. Every sample then reaches the classifier as the same vector,
-   so the model predicts the majority class: 0.516 test accuracy.
-2. **The ~85% on keras.io never came from attention.** An older version pooled over the wrong axis and handed the
-   raw series straight to the MLP head. Deleting the Transformer from that version *raises* accuracy to 0.870.
-3. **What a token is matters most.** Three changes carry almost all of the improvement: patch tokens, a post-norm
-   residual layout, and adding spectral (STFT) features to each token. Heads, width, depth, dropout and the choice
-   of optimizer made no measurable difference.
-4. **Single-seed gains are mostly noise.** A paired audit of my own decisions found four of eight adoptions within
-   seed noise. A pre-registered leave-one-out ablation then confirmed the final model.
-5. **A linear model beats the official Jena LSTM** (ridge regression 2.12 vs LSTM 2.38 °C test MAE). The official
-   example cannot show this because it has no test split and no linear baseline. Shuffling the training windows,
-   which the example never does, brings the same LSTM to 2.03 °C. Its validation period also contains 18 uncleaned
-   `-9999` sensor readings.
+1. **The official FordA Transformer fails to learn.** Applying `LayerNormalization` across a single channel computes
+   `(x − mean)/std` on one number, which is always 0. Every sample reaches the classifier head as the same constant
+   vector, leaving test accuracy stuck at the majority class (0.516).
+2. **The ~85% figure on keras.io came from a pooling quirk, not attention.** An earlier version of the tutorial
+   pooled over the channel axis instead of time, handing the raw series straight to the MLP head. Removing the
+   Transformer encoder from that version actually raises test accuracy from 0.845 to 0.870.
+3. **Token representation drove almost all of the gain.** Patch tokens, a post-norm residual layout, and adding
+   STFT spectral features to each frame did the heavy lifting; changing heads, width, depth, dropout, or the
+   optimizer barely moved the needle.
+4. **Single-seed gains are easy to over-interpret.** A paired audit of my own search decisions showed that four
+   of the eight adopted changes fell within seed noise, which is why I ran a pre-registered leave-one-out ablation
+   to verify the final model.
+5. **The official Jena LSTM trails a plain linear model** (2.38 °C vs 2.12 °C test MAE for ridge regression).
+   The tutorial hides this because it has no test split and no linear baseline. Simply shuffling the training
+   windows each epoch drops the same LSTM to 2.03 °C. The official validation split also has 18 uncleaned
+   `-9999` wind-speed entries.
 
 ---
 
@@ -106,12 +109,12 @@ Both official examples were run end to end with fixed seeds. Metrics are in
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: |
 | Official baseline (seed 42) | 29,258 | 0.516 | 0.516 | 0.340 | 0.500 | 1,107 s (58 epochs) |
 
-**Observation: it never learns.** Training and validation accuracy sit at the class ratio for all 58 epochs, and
-the confusion matrix puts every test series in one class. (Re-run on 5 seeds in §4, it averages 0.507
-validation and 0.516 test accuracy.) I traced this to `LayerNormalization` on a tensor with
-one channel: normalizing over a single value gives exactly 0, under both the PyTorch and TensorFlow backends. Each
-encoder block therefore adds only a constant. Average pooling of a zero-mean series is ≈ 0 for every sample, so
-the classifier sees the same input every time.
+The baseline never gets off the ground: training and validation accuracy stay flat at the class prior for all
+58 epochs, and the confusion matrix puts every test sample into one class. (Across 5 seeds in §4 it averages
+0.507 validation and 0.516 test accuracy.) Traced down, the cause is `LayerNormalization` running on a
+single-channel tensor—normalizing across size 1 gives exactly 0 under both the PyTorch and TensorFlow backends,
+so every encoder block only adds a learned constant. Since FordA series are zero-mean, global average pooling
+reduces every input to roughly the same constant before the classifier.
 
 **Why keras.io reports ~85%.** An earlier version of the example pooled with `data_format="channels_first"`. That
 averages the size-1 channel axis instead of time, which passes the raw 500-sample series to the MLP head. I
@@ -122,8 +125,8 @@ reproduced it:
 | Page version (`channels_first` pooling) | 93,130 | 0.845 |
 | Same, Transformer encoder removed | 64,386 | **0.870** |
 
-The parameter count matches the page exactly, and removing the encoder *helps*. The published number measures an
-MLP, not attention.
+The parameter count matches the keras.io page down to the parameter, and taking the encoder out actually
+improves accuracy—so the published ~85% reflects the MLP head rather than the Transformer blocks.
 
 ### Jena Climate LSTM
 
@@ -131,11 +134,11 @@ MLP, not attention.
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Official baseline (seed 42) | 5,153 | 0.121 | 3.00 °C | 2.36 °C | 5.66 °C | 3.38 °C | 426 s (10 epochs) |
 
-**Observation: it works out of the box.** The LSTM trains smoothly, validation loss is still falling at epoch 10,
-and it beats both naive forecasts: persistence (the temperature now) and the 24 h diurnal naive forecast (the
-temperature 24 h before the target time). The example does have gaps
-I address in [§6](#6-extra-jena-climate-protocol-audit). It has no test split. It reports error only in
-standardized units. Its validation period contains uncleaned `-9999` wind-speed readings.
+Unlike FordA, the LSTM trains smoothly out of the box, with validation loss still dropping at epoch 10 and
+errors well below both persistence (current temperature) and the 24 h diurnal baseline (temperature 24 h before
+the target). Even so, the official script has a few evaluation gaps that I clean up in
+[§6](#6-extra-jena-climate-protocol-audit): there is no held-out test split, error is only reported in
+standardized units, and the validation window includes 18 uncleaned `-9999` wind-speed readings.
 
 ---
 
@@ -215,14 +218,17 @@ not hurt validation accuracy *and* gives a simpler model.
 | Head size 32 (→ 256) | 568,872 | +0.001 | 0.79 | keep |
 | 1 encoder block (→ 4) | 310,580 | −0.003 | 0.24 | keep: 4 blocks is not simpler |
 
-No component met the reversion rule, so **M8 is the final model**. The ablation adds three findings:
+None of the components triggered the reversion rule, so **M8 stays as the final model**. A few things stood out
+from the ablation:
 
-- **The fused tokenizer is the result.** Removing either the spectral or the waveform branch costs about 2.5 points.
-  Every other component is worth under 1 point.
-- **Post-norm fixed its stage, but is no longer required.** It unblocked training at stage S03 (0.62 → 0.92). In the
-  final model the official layout also trains (0.960), because later changes removed the stall too.
-- **Depth interacts with the tokens.** With waveform-only tokens, extra blocks hurt. With spectral tokens, 4 blocks
-  scores slightly higher, but within noise and at 2.9× the parameters, so the rule keeps 1 block.
+- **Both branches of the tokenizer carry the accuracy.** Dropping either the STFT branch or the waveform branch
+  loses roughly 2.5 points, while every other change is worth less than a point on its own.
+- **Post-norm mattered at S03, less so at the end.** It was what unblocked training back at S03 (0.62 → 0.92),
+  yet in M8 the official layout trains fine too (0.960) because later architectural changes also cleared the
+  optimization stall.
+- **Depth behaves differently with spectral tokens.** On waveform-only tokens, adding blocks hurt validation;
+  with fused spectral tokens, 4 blocks actually edged ahead slightly, though still within noise and at 2.9× the
+  parameters, so the pre-registered rule keeps 1 block.
 
 Full ablation figures, test deltas, and a note on which rows ran on Colab GPUs are in
 [`results/search/ablation_table.md`](results/search/ablation_table.md). Re-training M8 on a Colab L4 moved
@@ -245,6 +251,20 @@ in [`docs/design_decisions.md`](docs/design_decisions.md).
 
 <p align="center"><img src="results/figures/search/final_curves.png" width="720" alt="M8 training curves"></p>
 
+<p align="center">
+  <img src="results/figures/task1_forda_baseline_cm.png" width="44%" alt="Official baseline confusion matrix">
+  <img src="results/figures/search/final_cm.png" width="44%" alt="Final model M8 confusion matrix">
+</p>
+<p align="center"><em>Test confusion matrices (seed 42, 1,320 series; Class 1 = positive, Class −1 = negative). Left: official baseline (0% recall). Right: M8.</em></p>
+
+#### Error profile and deployment tradeoffs
+
+Looking at the four regions (`TN`, `FP`, `FN`, `TP`) tells you more than headline accuracy alone:
+
+- **What the counts show:** On seed 42, the official baseline collapses to `TN = 681`, `FP = 0`, `FN = 639`, `TP = 0`—perfect specificity only because it predicts the negative class for everything, missing 100% of positive cases. M8 (seed 42) gets `TN = 651` (95.6%), `FP = 30` (4.4%), `FN = 11` (1.7%), and `TP = 628` (98.3%). That asymmetry holds across seeds (four of five seeds have fewer false negatives than false positives): across all 5 seeds, M8 averages `TN = 654.6`, `FP = 26.4`, `FN = 16.0`, `TP = 623.0` (97.5% recall, 96.1% specificity, 95.9% precision), and the 5-seed majority vote reaches `TN = 657`, `FP = 24`, `FN = 12`, `TP = 627` (98.1% recall, 96.5% specificity, 96.3% precision).
+- **Balancing FP vs. FN by application:** In fault diagnostics like FordA—or in medical screening and safety monitoring—a false negative (missing a real engine symptom or condition) is much costlier than a false positive (triggering a secondary check or inspection). At the default 0.5 threshold, M8 already leans toward higher recall, and with a `0.992` ROC-AUC an operator can lower the decision threshold further to push FN even closer to zero without retraining. In contrast, for continuous high-volume monitoring (like a factory-floor alert stream or consumer wearable) where a ~3.9% false-positive rate would cause alarm fatigue, you would raise the threshold to favour precision/specificity or require consecutive positive windows before alerting.
+- **Where this architecture fits (and where it doesn't):** Because M8 fuses 32-sample waveform patches with log-magnitude STFT frames, drops positional encoding, and pools globally at 107k parameters, it is well suited to stationary or quasi-stationary 1D sensor tasks where the signal lives in frequency content and local transient shape—such as motor, bearing, or turbine vibration monitoring, industrial acoustics, or continuous physiological audio/rhythm screening (heart/lung sounds, spectral EEG bands). It would be a poor fit where sequence order or exact timestamps matter (speech, multi-stage fault progression, or pinpointing *when* an event happened) or for isolated single-sample spikes that global average pooling washes out.
+
 <details>
 <summary><b>What did not help</b></summary>
 
@@ -253,9 +273,10 @@ in [`docs/design_decisions.md`](docs/design_decisions.md).
 - **More heads, wider feed-forward blocks, more than one block, max pooling, removing dropout** were ties or worse.
 - **Other learning rates and schedules, AdamW, batch size, label smoothing, CNN stems** made no difference within
   seed noise.
-- **Jitter augmentation collapsed training to chance with spectral tokens.** Added noise raises the floor of quiet
-  frequency bins, the log magnifies it, and the model never sees that floor at evaluation. Whether an augmentation
-  preserves the label depends on the representation.
+- **Jitter augmentation collapsed training to chance once STFT tokens were added.** Additive Gaussian noise lifts
+  the floor of quiet high-frequency bins, the log transform magnifies that shift, and the model never sees that
+  noise floor at test time—a good reminder that an augmentation that looks fine on raw waveforms can break a
+  log-spectral input.
 
 </details>
 
@@ -288,8 +309,8 @@ FordA test accuracy (1,320 series):
 | InceptionTime / HIVE-COTE | — | 0.961 / 0.964 | Ismail Fawaz et al. 2020 / Lines et al. 2018 |
 | **Spectral-token Transformer (M8, this project)** | **107,432** | **0.968 ± 0.003** (vote 0.973) | this project, 5 seeds |
 
-Published numbers use other protocols (for example, training on all 3,601 series, where I hold out 20% for
-validation). They are context, not a controlled comparison.
+Published numbers come from different training protocols (for instance, training on all 3,601 series rather than
+holding out 20% for validation), so treat them as ballpark context rather than a head-to-head comparison.
 
 Jena Climate, +13 h temperature, leak-free protocol from [§6](#6-extra-jena-climate-protocol-audit):
 
@@ -310,18 +331,19 @@ without leakage: a chronological 70/15/15 train/validation/test split, normaliza
 period only, and windows that never cross a split boundary. Details are in
 [`docs/jena_audit.md`](docs/jena_audit.md). Findings:
 
-- **Corrupt readings sit in validation.** All 18 `-9999` wind-speed rows fall in the official validation period.
-  Left uncleaned, they push a linear model's validation RMSE to 33 °C. The official split also leaks 78 training
-  labels across the train/validation boundary.
-- **A linear model beats the official LSTM.** Under the clean protocol, ridge regression scores 2.12 °C test MAE and
-  the official LSTM 2.38 °C. The example never compares against a linear model, so it cannot show this.
-- **Training order matters more than the model.** The official pipeline feeds training windows in chronological
-  order. Shuffling them every epoch brings the same LSTM to 2.03 °C, ahead of ridge. (An earlier version of my
-  engine let Keras shuffle the batch order by default, which made the official LSTM look better than it is. I
-  found and fixed this; all Jena numbers here come from the corrected engine.)
-- **The timestamps are irregular.** There are 7 irregularities (gaps of up to 74 h and two backward jumps), so 1.3%
-  of windows had the wrong forecast horizon. The final protocol drops them. This moved the reference models by at
-  most 0.013 °C.
+- **Corrupt wind-speed values sit in validation.** All 18 `-9999` wind-speed rows fall inside the official
+  validation period; left uncleaned, they blow a linear model's validation RMSE up to 33 °C. The official split
+  also leaks 78 training labels across the train/validation boundary.
+- **Ridge regression beats the official LSTM.** Under the clean split, ridge gets 2.12 °C test MAE versus
+  2.38 °C for the official LSTM—something the tutorial never catches because it omits a linear baseline.
+- **Shuffling the training windows matters more than the architecture.** Because the official `tf.data` pipeline
+  feeds windows in chronological order, the LSTM underperforms; shuffling windows each epoch drops the exact same
+  model to 2.03 °C, ahead of ridge. (An earlier draft of my engine left Keras's default batch shuffling on, which
+  made the official LSTM look better than it was—I caught and fixed that, and all Jena numbers here use the
+  corrected engine.)
+- **Seven timestamp irregularities in the CSV.** Gaps of up to 74 h and two backward jumps meant 1.3% of raw
+  row-offset windows had the wrong forecast horizon. Dropping those in the final protocol shifted the reference
+  models by at most 0.013 °C.
 
 A short exploratory LSTM search, run under an earlier protocol version, is archived in
 [`results/forecast_search/archive_v1/`](results/forecast_search/archive_v1/).
@@ -332,27 +354,30 @@ A short exploratory LSTM search, run under an earlier protocol version, is archi
 
 **Which model did you find easier to understand, and why?**
 
-The LSTM. Its input (120 hourly steps × 7 weather variables) and output (temperature 13 h later, in °C) map
-directly onto physical quantities. It has one recurrent layer and a linear head, and it behaved as expected out of
-the box. The Transformer looks simpler on paper, but its behaviour hinges on details that are easy to miss: which
-axis `LayerNormalization` normalizes, whether the residual stream is ever normalized, which axis is pooled, and what
-a token *is*. The published ~85% came from a pooling quirk that bypassed the encoder, and the current version cannot
-learn at all. Understanding it meant checking tensor shapes and running controls, not just reading the code.
+Definitely the LSTM. Its inputs (120 hourly readings across 7 weather variables) and output (temperature 13 h
+later, in °C) map directly to physical quantities, and the architecture itself is just one recurrent layer into
+a linear output that works right away. The Transformer looks clean in a diagram, but getting it to actually work
+came down to low-level details that are easy to gloss over when skimming code: which axis `LayerNormalization`
+reduces over, whether the residual stream ever gets normalized, which axis is pooled, and how the raw waveform
+is turned into tokens. Once I realized the tutorial's ~85% only happened because a pooling quirk bypassed the
+encoder—and that the current script couldn't learn at all—I had to verify tensor shapes and run small controls
+rather than taking the code at face value.
 
 **What improvement did you try, and what did you learn from it?**
 
-I tested 28 controlled stages (72 configurations) on the FordA Transformer and adopted 8 changes. Test accuracy
-went from 0.516 to 0.968 with 107k parameters. Three lessons:
+I ran 28 controlled stages (72 configurations) on the FordA Transformer and kept 8 changes, moving test accuracy
+from 0.516 to 0.968 with 107k parameters. A few main takeaways from going through that:
 
-1. **Representation and optimization matter more than capacity.** The decisive gains came from what a token is
-   (patches, then waveform plus spectrum) and from normalizing the residual stream. Heads, width, depth, dropout and
-   optimizers were statistical ties.
-2. **Simple controls point to the right modification.** A log-spectrum plus logistic regression scored 0.903, which
-   said the class signal is spectral. Building that into the tokenizer gave the largest late gain, and it also
-   explained why positional encodings hurt.
-3. **Rigour changes conclusions.** Single-seed differences of 1–2 points were usually noise, and a paired audit
-   showed four of my own adoptions were within seed noise. Selecting on validation only, confirming on several
-   seeds and ablating components are what separate real improvements from lucky ones.
+1. **Input representation and optimization mattered much more than model size.** Almost all of the real gain
+   came from changing what a token represents (waveform patches first, then fused waveform + STFT frames) and
+   fixing residual normalization. Sweeping heads, width, depth, dropout, and optimizers mostly produced ties.
+2. **Cheap baselines save a lot of guesswork.** Running a plain log-spectrum + logistic regression control gave
+   0.903 on validation, which pointed straight to the class signal being spectral. Putting STFT features into the
+   tokenizer gave the biggest jump late in the search and also explained why positional encodings hurt.
+3. **Multi-seed checks and ablations keep you honest.** On a single seed, 1–2 point swings were frequently just
+   split noise, and auditing my own stages showed four of the eight adoptions weren't statistically strong on
+   their own. Keeping selection strictly on validation, checking across multiple seeds, and running a
+   leave-one-out ablation at the end was the only way to tell which changes actually held up.
 
 ---
 
@@ -364,8 +389,8 @@ went from 0.516 to 0.968 with 107k parameters. Three lessons:
   understate the variance (Nadeau & Bengio, 2003). The strong results are also backed by the ablation.
 - **Validation is used for early stopping and for selection,** which makes validation scores optimistic. Validation
   and test agree at every milestone, so the effect is small.
-- **I train on 80% of the FordA training set.** Published results train on all of it, so the comparison in §5 is
-  context, not a controlled comparison.
+- **I train on 80% of the FordA training set.** Most published FordA benchmarks train on all 3,601 series, so the
+  literature rows in §5 are reference points rather than an apples-to-apples benchmark.
 - **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise.
 - **The Jena LSTM was audited, not improved.** Its numbers come from one chronological split and 3 seeds.
 - **Timings are indicative.** The local GPU was shared with unrelated jobs, so parameter counts are the reliable

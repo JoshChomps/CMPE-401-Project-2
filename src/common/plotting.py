@@ -63,33 +63,45 @@ def plot_confusion_matrix(
     class_names: Sequence[str],
     save_path: Path,
     title: str,
+    show_regions: bool = True,
 ) -> None:
     """Render an annotated confusion matrix heatmap."""
     save_path.parent.mkdir(parents=True, exist_ok=True)
-    fig, ax = plt.subplots(figsize=(5.2, 4.6), dpi=150)
+    fig, ax = plt.subplots(figsize=(5.4, 4.7), dpi=150)
     im = ax.imshow(cm, interpolation="nearest", cmap="Blues")
     fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
 
     ticks = np.arange(len(class_names))
     ax.set_xticks(ticks, labels=class_names)
     ax.set_yticks(ticks, labels=class_names)
-    ax.set_xlabel("Predicted Label")
+    is_binary = show_regions and cm.shape == (2, 2)
+    ax.set_xlabel("Predicted Label (Class 1 = positive)" if is_binary else "Predicted Label")
     ax.set_ylabel("True Label")
     ax.set_title(title, fontsize=11, fontweight="bold")
 
+    regions = (("TN", "FP"), ("FN", "TP"))
+    row_totals = cm.sum(axis=1)
     thresh = cm.max() / 2.0 if cm.size else 0.0
     for i in range(cm.shape[0]):
         for j in range(cm.shape[1]):
             color = "white" if cm[i, j] > thresh else "black"
+            if is_binary:
+                pct = (100.0 * cm[i, j] / row_totals[i]) if row_totals[i] > 0 else 0.0
+                label = f"{regions[i][j]}\n{int(cm[i, j])} ({pct:.1f}%)"
+                fontsize = 10.5
+            else:
+                label = f"{int(cm[i, j])}"
+                fontsize = 12
             ax.text(
                 j,
                 i,
-                f"{int(cm[i, j])}",
+                label,
                 ha="center",
                 va="center",
                 color=color,
-                fontsize=12,
+                fontsize=fontsize,
                 fontweight="bold",
+                linespacing=1.35,
             )
 
     fig.tight_layout()

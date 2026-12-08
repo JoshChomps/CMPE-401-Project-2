@@ -56,8 +56,8 @@ its gain was small; §3 measures the real effect of shuffling (0.356 °C test MA
 | | 30 epochs, cosine decay | 42 | 2.079 | test 1.981 |
 
 The partial J03 screen points to **learning-rate decay** as the largest lever seen (about −0.08 °C
-validation MAE versus the official setup). It was screened on one or two seeds under protocol v1 only, so it
-is an observation, not a result.
+validation MAE versus the official setup). Because it was only screened on one or two seeds under protocol v1,
+I treat it as a lead rather than a confirmed result.
 
 ## 5. Scope
 
