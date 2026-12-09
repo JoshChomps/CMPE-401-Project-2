@@ -556,3 +556,6 @@ regenerated to within the same run-to-run noise:
 
 **License.** This project's code and documentation are under the [MIT License](LICENSE). The official Keras
 examples in `reference/keras_official/` keep their Apache-2.0 license, and the datasets keep their sources' terms.
+
+**AI use.** I used AI assistance to help verify results, with parts of the code development, and to proofread and
+edit this README and the documentation.
