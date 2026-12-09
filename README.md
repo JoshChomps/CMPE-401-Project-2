@@ -230,7 +230,7 @@ not hurt validation accuracy *and* gives a simpler model.
 | Waveform branch *(for information only)* | 86,824 | **+0.026** | 0.0008 | — |
 | Longer training (→ 150 epochs, patience 10) | 107,432 | +0.006 | 0.043 | keep |
 | Post-norm (→ official layout) | 107,432 | +0.006 | 0.11 | keep |
-| `d_model` 128 (→ 32) | 24,392 | +0.005 (local re-run: +0.004) | 0.13 (0.083) | keep |
+| `d_model` 128 (→ 32) | 24,392 | +0.004 | 0.083 | keep |
 | Time-shift augmentation | 107,432 | +0.004 | 0.18 | keep |
 | Head size 32 (→ 256) | 568,872 | +0.001 | 0.79 | keep |
 | 1 encoder block (→ 4) | 310,580 | −0.003 | 0.24 | keep: 4 blocks is not simpler |
@@ -244,23 +244,19 @@ from the ablation:
   yet in M8 the official layout trains fine too (0.960) because later architectural changes also cleared the
   optimization stall.
 - **Depth behaves differently with spectral tokens.** On waveform-only tokens, adding blocks hurt validation;
-  with fused spectral tokens, 4 blocks edged ahead (Δ val −0.003, p = 0.24). That row ran on a Colab L4, which
-  scored M8 itself about 0.004 lower than the local GPU did, so on local hardware 4 blocks may lead by more. It also
-  costs 2.9× the parameters, and the pre-registered rule keeps the simpler model, so M8 keeps 1 block.
+  with fused spectral tokens, 4 blocks edged ahead (Δ val −0.003, p = 0.24), and possibly by more on local
+  hardware (below). It costs 2.9× the parameters, and the pre-registered rule keeps the simpler model, so M8 keeps
+  1 block.
 
-Full ablation figures, test deltas, and a note on which rows ran on Colab GPUs are in
-[`results/search/ablation_table.md`](results/search/ablation_table.md). Re-training M8 on a Colab L4 moved
-validation accuracy by 0.003–0.006, so differences that small are within hardware noise. The paired t-tests on
-those rows pair a local M8 run with an ablation run on another GPU, so their p-values include the hardware
-difference; that matters most for the training-budget row (p = 0.043, 3 of 5 seeds on a T4, which was not
-hardware-checked). The decisions do not rest on these p-values: the rule keeps a component when its mean Δ is
-positive.
-
-The `d_model` row is the only decision a hardware offset could have flipped (all five seeds ran on a T4, and 32 is the
-simpler option), so I re-ran it on the local GPU afterwards with
-[`scripts/dmodel_local_check.py`](scripts/dmodel_local_check.py). M8 still leads by +0.0044 ± 0.0019 on validation
-(p = 0.083), against +0.0053 on the T4, so `d_model` stays at 128. The T4 was not biased: each seed stopped at the
-same epoch on both GPUs, and 99.4–99.8% of test predictions are identical.
+**Hardware.** While the local GPU was busy, some rows ran on Colab GPUs. Re-training M8 itself on a Colab L4 moved
+validation accuracy by −0.003 to −0.006, so differences that small are within hardware noise, and the p-values of
+those rows include the hardware difference. The rule decides on the sign of the mean Δ, not on p-values, and only
+one decision was close enough to flip: `d_model`, where 32 is the simpler option and all five seeds had run on a T4.
+I re-ran that row on the local GPU ([`scripts/dmodel_local_check.py`](scripts/dmodel_local_check.py)), and the
+table shows the local result: M8 still leads by +0.0044 ± 0.0019 (+0.0053 on the T4), so `d_model` stays at 128.
+Both GPUs stopped every seed at the same epoch and agreed on 99.4–99.8% of test predictions. Per-row hardware and
+test deltas are in [`results/search/ablation_table.md`](results/search/ablation_table.md); the
+[ablation figure](results/figures/search/ablation.png) plots the original Colab rows.
 
 ### The final model (M8)
 
@@ -419,9 +415,8 @@ from 0.516 to 0.968 with 107k parameters. A few main takeaways from going throug
   and test agree at every milestone, so the effect is small.
 - **I train on 80% of the FordA training set.** Most published FordA benchmarks train on all 3,601 series, so the
   literature rows in §5 are reference points rather than an apples-to-apples benchmark.
-- **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise,
-  and their paired p-values mix hardware with the ablation. The `d_model` row, the only decision a hardware
-  offset could flip, was re-run locally and still keeps 128 (§4).
+- **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise.
+  The one decision that close (`d_model`) was re-run locally and did not change (§4).
 - **The Jena LSTM was audited, not improved.** Its numbers come from one chronological split and 3 seeds.
 - **Timings are indicative.** The local GPU was shared with unrelated jobs, so parameter counts are the reliable
   measure of cost.
@@ -450,8 +445,8 @@ uv pip install --python .venv/Scripts/python.exe torch --index-url https://downl
 uv pip install --python .venv/Scripts/python.exe keras tensorflow numpy pandas matplotlib scikit-learn scipy
 ```
 
-TensorFlow is needed for the Jena Task 1 baseline, whose `keras.utils.timeseries_dataset_from_array` returns a `tf.data` pipeline. On Linux or macOS, use `.venv/bin/python` and the
-torch build for your platform.
+TensorFlow is needed for the Jena Task 1 baseline, whose `keras.utils.timeseries_dataset_from_array` returns a
+`tf.data` pipeline. On Linux or macOS, use `.venv/bin/python` and the torch build for your platform.
 
 ### Data
 
@@ -493,7 +488,8 @@ predictions, not weights. They score **0.967 ± 0.003** test accuracy (5-seed vo
 reported. Seed 42 reproduces its reported predictions exactly; the other seeds agree on 98.5–99.9% of test series,
 which is the GPU's run-to-run non-determinism.
 
-The other models (the baseline, M1–M7 and the ablation rows) are not committed, but can be regenerated to within the same run-to-run noise:
+The other models (the baseline, M1–M7 and the ablation rows) are not committed, but can be
+regenerated to within the same run-to-run noise:
 
 - **The search caches every `(config, seed)` run** under `results/search/runs/`: configuration, metrics, full
   training history and test predictions. Re-running any step reuses the cache, and the pipeline can be stopped and
