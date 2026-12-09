@@ -1,7 +1,7 @@
 # Project Specification (CMPE 401 Project 2)
 
 A paraphrased summary of the instructor's handout (not committed: course material). Where this summary
-adds detail the handout does not ask for, it is marked *(our addition)*.
+adds detail the handout does not ask for, it is marked *(my addition)*.
 
 ## 1. Title & Scope
 
@@ -37,7 +37,7 @@ Local copies of both `.py` scripts and `.ipynb` notebooks are fetched reproducib
 For **both** provided examples:
 - Execute the code end-to-end successfully.
 - Train the provided baseline models.
-- Record the observations. *(Our addition: training curves, validation behaviour and test/evaluation metrics.)*
+- Record the observations. *(My addition: training curves, validation behaviour and test/evaluation metrics.)*
 
 ### Task 2 — Improvement Task
 Choose **one** of the two baselines and make **at least three meaningful modifications**. The handout's examples:
@@ -45,7 +45,7 @@ Choose **one** of the two baselines and make **at least three meaningful modific
 - LSTM: hidden size, stacking two LSTM layers, input sequence length.
 - Either: different batch sizes or learning rates.
 
-*(Our addition: every modification is tested under controlled, validation-only conditions; see `search_methodology.md`.)*
+*(My addition: every modification is tested under controlled, validation-only conditions; see `search_methodology.md`.)*
 
 ### Task 3 — Benchmark / README Organization
 Organize the project and its reflection into a structured, benchmark-style summary (here: `README.md`, backed by `docs/`).

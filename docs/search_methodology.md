@@ -91,7 +91,7 @@ and **M8 is the final model**. Table: [`results/search/ablation_table.md`](../re
   difference; the training-budget row (p = 0.043; local ×2, T4 ×3) is the clearest case. Decisions use the sign
   of the mean Δ, not these p-values.
 * `d_model` was the only decision a hardware offset could flip (Δ +0.005, all on T4, and 32 is the simpler
-  option), so it was re-run on the local GPU (`scripts/dmodel_local_check.py`): Δ = +0.0044 ± 0.0019 (p = 0.083),
+  option), so I re-ran it on the local GPU (`scripts/dmodel_local_check.py`): Δ = +0.0044 ± 0.0019 (p = 0.083),
   and the rule keeps 128. The T4 was unbiased for this row (local − T4 val +0.0008 ± 0.0013, the same stopping
   epoch on every seed, 99.4–99.8% identical test predictions). Two seeds hit the 300-epoch cap on both GPUs
   (best epochs 289 / 280 on the T4, 289 / 296 locally); results in `results/search/dmodel_local_check.json`.
@@ -115,7 +115,7 @@ and **M8 is the final model**. Table: [`results/search/ablation_table.md`](../re
 | Seed luck | Mean ± sd over seeds; paired t-test (and McNemar) on test predictions for the final comparison | Final: 0.968 ± 0.003 (5 seeds); M1, M2, M5, M7 significant on 5-seed paired t |
 | Label/evaluation bug | Label-shuffle control: final config trained on permuted labels must give ~50% | val 0.481 / test 0.488 |
 | GPU non-determinism | Re-train the identical (config, seed) and compare predictions | Seed 42: 100% identical test predictions (near-deterministic: ~`1e-3` loss drift after ep 7; val 0.956 vs 0.957). Re-exporting seeds 43–46 reproduced 98.5–99.9% of their test predictions |
-| Data pipeline correctness | 1-NN Euclidean on our split vs the UCR-published value (~0.665) | `0.663`, consistent |
+| Data pipeline correctness | 1-NN Euclidean on my split vs the UCR-published value (~0.665) | `0.663`, consistent |
 | Class imbalance inflating accuracy | Class ratio train/val/test = 0.488 / 0.484 / 0.484; also report macro-F1 and ROC-AUC | Balanced |
 | Augmentation leaking into evaluation | Augmentation is a model layer that is the identity when `training=False` (unit-checked) | Verified |
 | Path dependence of greedy search | Stage order fixed in advance by theory; a second pass revisits key axes | Round 2 re-tested tokenizer/positions/norm/depth/FFN/LR/augmentation: S01's choice confirmed |

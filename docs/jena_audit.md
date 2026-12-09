@@ -1,6 +1,6 @@
 # Jena Climate LSTM — Protocol Audit
 
-Task 2 asks for one improved baseline; that is the FordA Transformer. For the Jena LSTM we audited the
+Task 2 asks for one improved baseline; that is the FordA Transformer. For the Jena LSTM I audited the
 official example's evaluation protocol, rebuilt it leak-free, and measured the official model and simple
 references under it. The §3 table is reproduced by `python -m src.forecasting.report` (cached runs are reused).
 
@@ -13,8 +13,8 @@ references under it. The §3 table is reproduced by `python -m src.forecasting.r
 | Only normalized MSE reported | `1.0` normalized RMSE ≈ 8.6 °C | Hard to interpret physically |
 | Uncleaned `-9999` wind-speed sentinels | 18 rows, 13 Jul 2015 09:10–12:00, all in the **validation** period | Training statistics are clean, but validation windows carry z-scores near −10⁴; a ridge regression on uncleaned windows scores **33.3 °C** validation RMSE |
 | No linear reference | Only persistence/diurnal naive forecasts are compared | Cannot tell whether the LSTM learns more than a linear map |
-| Irregular timestamps (found by `scripts/test_data_pipeline.py`) | 7 irregular steps: 5 gaps (largest **74 h**, in the test period) and 2 **backward** jumps (a day recorded twice in 2010; 30 h in 2014). Windows are built by row offset, so 1.3% of windows per split span an irregularity; 78 test windows actually forecast 87 h ahead, and 390 training windows have a label *before* their last input | Measured impact on reported MAE ≤ 0.013 °C (persistence and ridge, all vs regular-only windows), far below every difference we interpret. Fix: keep only windows whose timestamps span exactly 132 h (`t[label] − t[s] = 792 × 10 min`). **Fixed in protocol v2** (see §2): such windows are dropped and the run hash is versioned |
-| Horizon stated as "+12 h" | Label row is `s + past + future`, last input row `s + past − step` | The actual gap is 78 rows = **13 h** (we keep the official definition and state it) |
+| Irregular timestamps (found by `scripts/test_data_pipeline.py`) | 7 irregular steps: 5 gaps (largest **74 h**, in the test period) and 2 **backward** jumps (a day recorded twice in 2010; 30 h in 2014). Windows are built by row offset, so 1.3% of windows per split span an irregularity; 78 test windows actually forecast 87 h ahead, and 390 training windows have a label *before* their last input | Measured impact on reported MAE ≤ 0.013 °C (persistence and ridge, all vs regular-only windows), far below every difference I interpret. Fix: keep only windows whose timestamps span exactly 132 h (`t[label] − t[s] = 792 × 10 min`). **Fixed in protocol v2** (see §2): such windows are dropped and the run hash is versioned |
+| Horizon stated as "+12 h" | Label row is `s + past + future`, last input row `s + past − step` | The actual gap is 78 rows = **13 h** (I keep the official definition and state it) |
 
 ## 2. Leak-free protocol (`src/forecasting/engine.py`)
 
@@ -23,7 +23,7 @@ period only; windows built inside each split so none crosses a boundary; **proto
 a window's first input row to its label row must be exactly 10 minutes, which drops the 1.3% of windows
 that span one of the 7 timestamp irregularities (3,960 train, 792 validation, 792 test windows).
 **Protocol v3:** training batches are fed in chronological order, as in the official `tf.data` pipeline, unless a
-run sets `shuffle`. Up to v2, `model.fit` shuffled the order of our `PyDataset` batches every epoch (Keras'
+run sets `shuffle`. Up to v2, `model.fit` shuffled the order of my `PyDataset` batches every epoch (Keras'
 default `shuffle=True`), so the "official" LSTM was partly shuffled and scored 2.04 °C test MAE. The
 protocol version is part of each run's hash, so runs from different versions never mix; MAE and RMSE in °C; selection on
 validation MAE only; test reported.
@@ -57,7 +57,7 @@ its gain was small; §3 measures the real effect of shuffling (0.356 °C test MA
 
 The partial J03 screen points to **learning-rate decay** as the largest lever seen (about −0.08 °C
 validation MAE versus the official setup). Because it was only screened on one or two seeds under protocol v1,
-it is a lead rather than a confirmed result.
+I treat it as a lead rather than a confirmed result.
 
 ## 5. Scope
 

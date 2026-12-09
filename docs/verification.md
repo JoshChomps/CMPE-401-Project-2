@@ -27,7 +27,7 @@ deliberately re-implements every check with different code paths.
 ## 2. Shifted-copy leakage: a check that failed first, and why
 
 FordA series are 500-sample windows of engine recordings. An exact-duplicate scan cannot detect a test
-window that is a **time-shifted overlap** of a training window, so we computed, for every test series,
+window that is a **time-shifted overlap** of a training window, so I computed, for every test series,
 the maximum normalized circular cross-correlation over all 3,601 training series and all 500 lags.
 
 The first version compared that maximum (best of 1.8 M candidates per test series, p99 `0.922`) with the
@@ -56,7 +56,7 @@ Targeted tests compare the real pipeline with small independent re-implementatio
 | Test | Result |
 | :--- | :--- |
 | Permuted TRAIN rows keep their own labels (seeds 42, 46); TEST unpermuted; label map −1→0, 1→1 | pass |
-| No exact or near-duplicate series **inside** TRAIN (would leak between our train and validation splits) | pass (closest pair 9.82, median 31.6) |
+| No exact or near-duplicate series **inside** TRAIN (would leak between my train and validation splits) | pass (closest pair 9.82, median 31.6) |
 | STFT tokens equal a manual Hann-windowed log-\|rFFT\| of frames `[16i, 16i+32)` | pass (max diff 6e-6) |
 | Waveform patch tokens and STFT frames align (30 each) | pass |
 | Time shift is an exact per-sample circular roll and is off at inference; inference is deterministic | pass |
