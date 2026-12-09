@@ -230,7 +230,7 @@ not hurt validation accuracy *and* gives a simpler model.
 | Waveform branch *(for information only)* | 86,824 | **+0.026** | 0.0008 | — |
 | Longer training (→ 150 epochs, patience 10) | 107,432 | +0.006 | 0.043 | keep |
 | Post-norm (→ official layout) | 107,432 | +0.006 | 0.11 | keep |
-| `d_model` 128 (→ 32) | 24,392 | +0.005 | 0.13 | keep |
+| `d_model` 128 (→ 32) | 24,392 | +0.005 (local re-run: +0.004) | 0.13 (0.083) | keep |
 | Time-shift augmentation | 107,432 | +0.004 | 0.18 | keep |
 | Head size 32 (→ 256) | 568,872 | +0.001 | 0.79 | keep |
 | 1 encoder block (→ 4) | 310,580 | −0.003 | 0.24 | keep: 4 blocks is not simpler |
@@ -255,6 +255,12 @@ those rows pair a local M8 run with an ablation run on another GPU, so their p-v
 difference; that matters most for the training-budget row (p = 0.043, 3 of 5 seeds on a T4, which was not
 hardware-checked). The decisions do not rest on these p-values: the rule keeps a component when its mean Δ is
 positive.
+
+The `d_model` row is the only decision a hardware offset could have flipped (all five seeds ran on a T4, and 32 is the
+simpler option), so I re-ran it on the local GPU afterwards with
+[`scripts/dmodel_local_check.py`](scripts/dmodel_local_check.py). M8 still leads by +0.0044 ± 0.0019 on validation
+(p = 0.083), against +0.0053 on the T4, so `d_model` stays at 128. The T4 was not biased: each seed stopped at the
+same epoch on both GPUs, and 99.4–99.8% of test predictions are identical.
 
 ### The final model (M8)
 
@@ -414,8 +420,8 @@ from 0.516 to 0.968 with 107k parameters. A few main takeaways from going throug
 - **I train on 80% of the FordA training set.** Most published FordA benchmarks train on all 3,601 series, so the
   literature rows in §5 are reference points rather than an apples-to-apples benchmark.
 - **Some ablation rows ran on Colab GPUs.** Differences under about 0.005 on those rows are within hardware noise,
-  and their paired p-values mix hardware with the ablation. The `d_model` row (all on a T4) is the only decision
-  that a hardware offset could flip; see §4.
+  and their paired p-values mix hardware with the ablation. The `d_model` row, the only decision a hardware
+  offset could flip, was re-run locally and still keeps 128 (§4).
 - **The Jena LSTM was audited, not improved.** Its numbers come from one chronological split and 3 seeds.
 - **Timings are indicative.** The local GPU was shared with unrelated jobs, so parameter counts are the reliable
   measure of cost.
@@ -517,6 +523,7 @@ The other models (the baseline, M1–M7 and the ablation rows) are not committed
 │   ├── run_pipeline.ps1        resumable end-to-end pipeline
 │   ├── verify_forda.py         independent recomputation and README cross-check
 │   ├── test_data_pipeline.py   data and training pipeline tests
+│   ├── dmodel_local_check.py   local re-run of the d_model ablation row (hardware check)
 │   └── colab_ablation.py       Colab runner for ablation rows
 ├── models/forda_m8/      final model weights (5 seeds) and manifest
 ├── reference/keras_official/   unmodified official example scripts and notebooks

@@ -92,6 +92,17 @@ def train_only(names: list[str], seeds: list[int]) -> None:
             print(f"[ablation] {k} s{s}: val {r['val']['acc']:.4f} test {r['test']['acc']:.4f}", flush=True)
 
 
+def dmodel_local_note(d: dict) -> str:
+    dv, dt, hw = d["delta_val_m8_minus_local"], d["delta_test_m8_minus_local"], d["local_minus_t4_val"]
+    agree = d["test_prediction_agreement_local_vs_t4"]
+    return (f"Local re-run of the `d_model` row (`scripts/dmodel_local_check.py`, {d['gpu']}, seeds 42–46), the only "
+            f"decision a hardware offset could flip: Δ val (M8 − d_model 32, both local) {dv['mean']:+.4f} ± {dv['se']:.4f} "
+            f"(p={dv['p']:.2g}), Δ test {dt['mean']:+.4f} ± {dt['se']:.4f} (p={dt['p']:.2g}), so the rule still keeps "
+            f"d_model 128. Local − T4 val {hw['mean']:+.4f} ± {hw['se']:.4f}; each seed stopped at the same epoch on both "
+            f"GPUs and {min(agree):.1%}–{max(agree):.1%} of test predictions are identical, so the T4 row was not "
+            f"biased. The cap note holds locally too (best epochs {d['best_epoch'][2]} and {d['best_epoch'][3]} of 300).")
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     if "--only" in sys.argv:
@@ -181,6 +192,9 @@ def main() -> None:
               "|Δ val| below ~0.005 on rows trained off the local machine is not distinguishable from hardware. "
               "Note: the hardware check used Colab L4 (Ada, TF32), whereas T4 (Turing, no TF32) was not separately checked, "
               "and 2 of 5 `d_model=32` seeds hit the 300-epoch cap while still improving (best epochs 289 and 280)."]
+    local = RESULTS_DIR / "search" / "dmodel_local_check.json"  # scripts/dmodel_local_check.py
+    if local.exists():
+        lines += ["", dmodel_local_note(json.loads(local.read_text(encoding="utf-8")))]
     (RESULTS_DIR / "search" / "ablation_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
